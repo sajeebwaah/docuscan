@@ -1,0 +1,1157 @@
+<!DOCTYPE html>
+<html lang="bn">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>News Card Studio - DocuScan</title>
+  
+  <!-- গুগল ফন্টস ও বাংলা ফন্ট -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Anek+Bangla:wght@400;500;700;800&family=Hind+Siliguri:wght@400;500;600;700&family=Noto+Serif+Bengali:wght@400;600;700;900&family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://fonts.maateen.me/kalpurush/font.css">
+
+  <!-- Vue.js 3 CDN -->
+  <script src="https://unpkg.com/vue@3/dist/vue.global.js"></script>
+
+  <!-- Supabase JS Client CDN -->
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+
+  <style>
+    :root {
+      --bg-dark: #0f172a;
+      --panel-bg: #1e293b;
+      --card-bg: #334155;
+      --accent: #38bdf8;
+      --accent-hover: #0ea5e9;
+      --text-main: #f8fafc;
+      --text-muted: #94a3b8;
+      --border: #475569;
+      --radius: 10px;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      font-family: 'Plus Jakarta Sans', 'Kalpurush', sans-serif;
+    }
+
+    [v-cloak] {
+      display: none !important;
+    }
+
+    body {
+      background-color: var(--bg-dark);
+      color: var(--text-main);
+      height: 100vh;
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+    }
+
+    .app-header {
+      padding: 12px 24px;
+      background: #090d16;
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .brand-title {
+      font-size: 17px;
+      font-weight: 700;
+      letter-spacing: -0.5px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .editor-container {
+      display: grid;
+      grid-template-columns: 440px 1fr;
+      flex: 1;
+      height: calc(100vh - 53px);
+      overflow: hidden;
+    }
+
+    .sidebar-panel {
+      background: var(--panel-bg);
+      border-right: 1px solid var(--border);
+      height: 100%;
+      max-height: calc(100vh - 53px);
+      overflow-y: auto;
+      padding: 18px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    .sidebar-panel::-webkit-scrollbar {
+      width: 6px;
+    }
+    .sidebar-panel::-webkit-scrollbar-track {
+      background: #0f172a;
+    }
+    .sidebar-panel::-webkit-scrollbar-thumb {
+      background: #334155;
+      border-radius: 4px;
+    }
+    .sidebar-panel::-webkit-scrollbar-thumb:hover {
+      background: var(--accent);
+    }
+
+    .tabs-nav {
+      display: flex;
+      background: var(--panel-bg);
+      border-bottom: 1px solid var(--border);
+      padding: 6px 18px 12px 18px;
+      gap: 6px;
+      position: sticky;
+      top: -18px;
+      z-index: 50;
+      margin: -18px -18px 12px -18px;
+    }
+
+    .tab-btn {
+      flex: 1;
+      padding: 9px 10px;
+      border: 1px solid transparent;
+      background: #0f172a;
+      color: var(--text-muted);
+      border-radius: 6px;
+      cursor: pointer;
+      font-size: 13px;
+      font-weight: 600;
+      transition: all 0.2s ease;
+    }
+
+    .tab-btn.active {
+      background: var(--card-bg);
+      color: var(--text-main);
+      border-color: var(--border);
+    }
+
+    .tab-content {
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    .control-group {
+      background: #0f172a;
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 12px 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .control-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .control-group h4 {
+      font-size: 13px;
+      color: var(--accent);
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+    }
+
+    .accordion-group {
+      padding: 0 !important;
+      overflow: hidden;
+    }
+
+    .accordion-header {
+      padding: 14px 16px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      cursor: pointer;
+      background: #111827;
+      user-select: none;
+      transition: background 0.2s;
+    }
+
+    .accordion-header:hover {
+      background: #1a2234;
+    }
+
+    .accordion-title {
+      font-size: 13px;
+      font-weight: 700;
+      color: var(--accent);
+      text-transform: uppercase;
+    }
+
+    .accordion-arrow {
+      font-size: 11px;
+      color: var(--text-muted);
+      transition: transform 0.25s ease;
+    }
+
+    .accordion-arrow.rotate {
+      transform: rotate(180deg);
+    }
+
+    .accordion-body {
+      padding: 12px 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      background: #0b1120;
+      border-top: 1px solid var(--border);
+    }
+
+    .headline-subgroup {
+      background: #161f30;
+      border: 1px solid rgba(255, 255, 255, 0.05);
+      border-radius: 6px;
+      padding: 10px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .bold-toggle-btn {
+      width: 28px;
+      height: 24px;
+      background: #1e293b;
+      border: 1px solid var(--border);
+      color: var(--text-muted);
+      border-radius: 4px;
+      font-weight: 800;
+      font-size: 13px;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      transition: all 0.2s ease;
+    }
+
+    .bold-toggle-btn.active {
+      background: var(--accent);
+      color: #042f2e;
+      border-color: var(--accent);
+    }
+
+    .color-picker-input {
+      width: 32px;
+      height: 24px;
+      border: none;
+      cursor: pointer;
+      background: transparent;
+    }
+
+    label {
+      font-size: 12px;
+      color: var(--text-muted);
+      font-weight: 500;
+    }
+
+    .check-label {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      cursor: pointer;
+      font-size: 12px;
+      color: var(--text-main);
+    }
+
+    .check-label input[type="checkbox"] {
+      accent-color: var(--accent);
+      cursor: pointer;
+    }
+
+    input[type="text"], input[type="number"], textarea, select {
+      width: 100%;
+      background: #1e293b;
+      border: 1px solid var(--border);
+      color: #fff;
+      padding: 8px 12px;
+      border-radius: 6px;
+      outline: none;
+      font-size: 13px;
+    }
+
+    input[type="text"]:focus, input[type="number"]:focus, textarea:focus, select:focus {
+      border-color: var(--accent);
+    }
+
+    .file-dropzone {
+      border: 1px dashed var(--border);
+      padding: 10px;
+      border-radius: 8px;
+      text-align: center;
+      cursor: pointer;
+      background: rgba(255,255,255,0.02);
+      transition: all 0.2s ease;
+      display: block;
+    }
+
+    .file-dropzone:hover {
+      border-color: var(--accent);
+      background: rgba(56, 189, 248, 0.05);
+    }
+
+    .file-dropzone input {
+      display: none;
+    }
+
+    .slider-box {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+
+    .slider-box label {
+      white-space: nowrap;
+      font-size: 11px;
+    }
+
+    .slider-box input[type="range"] {
+      flex: 1 1 70px;
+      min-width: 50px;
+      accent-color: var(--accent);
+      cursor: pointer;
+    }
+
+    .slider-box span {
+      font-size: 11px;
+      color: var(--text-muted);
+      min-width: 34px;
+      text-align: right;
+    }
+
+    .color-presets {
+      display: flex;
+      gap: 8px;
+      margin-top: 4px;
+    }
+
+    .color-chip {
+      width: 24px;
+      height: 24px;
+      border-radius: 50%;
+      cursor: pointer;
+      border: 2px solid transparent;
+      transition: transform 0.15s;
+    }
+
+    .color-chip:hover {
+      transform: scale(1.15);
+    }
+
+    /* লেয়ার আইটেম স্টাইল */
+    .layer-item {
+      background: #111827;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      overflow: hidden;
+      margin-bottom: 10px;
+      transition: border-color 0.2s, box-shadow 0.2s;
+    }
+
+    .layer-item.dragging {
+      opacity: 0.5;
+      border: 1px dashed var(--accent);
+    }
+
+    .layer-header {
+      padding: 10px 12px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      background: #161f30;
+      cursor: pointer;
+      user-select: none;
+    }
+
+    .layer-title-area {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--text-main);
+    }
+
+    .drag-handle {
+      cursor: grab;
+      color: var(--text-muted);
+      font-size: 14px;
+      padding: 0 4px;
+    }
+    .drag-handle:active {
+      cursor: grabbing;
+    }
+
+    .layer-actions {
+      display: flex;
+      align-items: center;
+      gap: 4px;
+    }
+
+    .layer-btn {
+      background: transparent;
+      border: 1px solid var(--border);
+      color: var(--text-muted);
+      width: 26px;
+      height: 26px;
+      border-radius: 4px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      font-size: 11px;
+      transition: all 0.15s ease;
+    }
+
+    .layer-btn:hover {
+      background: var(--card-bg);
+      color: var(--accent);
+      border-color: var(--accent);
+    }
+
+    .layer-body {
+      padding: 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      background: #0b1120;
+      border-top: 1px solid rgba(255, 255, 255, 0.05);
+    }
+
+    .shadow-box-group {
+      background: rgba(255,255,255,0.03);
+      padding: 8px 10px;
+      border-radius: 6px;
+      border: 1px solid rgba(255,255,255,0.06);
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .workspace {
+      background: #090d16;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+      height: 100%;
+      overflow: hidden;
+      position: relative;
+    }
+
+    .canvas-container {
+      position: relative;
+      box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.85);
+      border-radius: 8px;
+      overflow: hidden;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      max-width: 100%;
+    }
+
+    #newsCanvas {
+      display: block;
+      width: auto !important;
+      height: auto !important;
+      max-width: 100% !important;
+      max-height: 72vh !important;
+      object-fit: contain;
+      cursor: crosshair;
+      touch-action: none;
+    }
+
+    .canvas-tip {
+      color: #94a3b8;
+      font-size: 12px;
+      margin-top: 12px;
+      text-align: center;
+    }
+
+    .action-bar {
+      margin-top: 14px;
+      display: flex;
+      gap: 12px;
+    }
+
+    .btn {
+      padding: 10px 18px;
+      border-radius: 8px;
+      font-weight: 600;
+      font-size: 13px;
+      cursor: pointer;
+      border: none;
+      transition: 0.2s;
+    }
+
+    .btn-accent {
+      background: var(--accent);
+      color: #042f2e;
+    }
+
+    .btn-accent:hover {
+      background: var(--accent-hover);
+    }
+
+    .btn-outline {
+      background: transparent;
+      border: 1px solid var(--border);
+      color: var(--text-main);
+    }
+
+    .btn-outline:hover {
+      background: var(--card-bg);
+    }
+
+    @media (max-width: 900px) {
+      body {
+        overflow-y: auto !important;
+        height: auto !important;
+        min-height: 100vh;
+      }
+
+      .editor-container {
+        display: flex;
+        flex-direction: column;
+        height: auto;
+        overflow: visible;
+      }
+
+      .workspace {
+        order: 1;
+        position: sticky;
+        top: 0;
+        z-index: 100;
+        background: #090d16;
+        padding: 10px 14px;
+        height: auto;
+        border-bottom: 1px solid var(--border);
+        box-shadow: 0 10px 25px rgba(0, 0, 0, 0.7);
+      }
+
+      .canvas-container {
+        max-height: 38vh;
+      }
+
+      #newsCanvas {
+        max-height: 36vh !important;
+        max-width: 90vw !important;
+      }
+
+      .sidebar-panel {
+        order: 2;
+        height: auto;
+        max-height: none;
+        overflow: visible;
+        padding: 14px;
+      }
+
+      .tabs-nav {
+        position: sticky;
+        top: 0;
+        z-index: 90;
+        background: var(--panel-bg);
+        margin: -14px -14px 12px -14px;
+        padding: 12px 14px;
+      }
+
+        .align-btn-group {
+        display: inline-flex;
+        background: #0f172a;
+        border: 1px solid var(--border);
+        border-radius: 6px;
+        overflow: hidden;
+      }
+
+      .align-btn {
+        background: transparent;
+        border: none;
+        color: var(--text-muted);
+        width: 28px;
+        height: 24px;
+        cursor: pointer;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 12px;
+        transition: all 0.2s ease;
+      }
+
+      .align-btn:hover {
+        background: var(--card-bg);
+        color: var(--text-main);
+      }
+
+      .align-btn.active {
+        background: var(--accent);
+        color: #042f2e;
+      }
+    }
+  </style>
+</head>
+<body>
+
+  <header class="app-header">
+    <div class="brand-title">⚡ News Card Studio</div>
+  </header>
+
+  <div id="app" v-cloak>
+
+    <!-- লাইসেন্স ভ্যালিডেশন গেটওয়ে মোডাল 
+    <div v-if="!isLicensed" style="position: fixed; inset: 0; background: rgba(15, 23, 42, 0.97); backdrop-filter: blur(8px); z-index: 99999; display: flex; align-items: center; justify-content: center;">
+      <div style="background: #1e293b; border: 1px solid #475569; padding: 28px; border-radius: 12px; max-width: 380px; width: 90%; text-align: center; color: #fff; box-shadow: 0 20px 40px rgba(0,0,0,0.8);">
+        <h3 style="color: #38bdf8; margin-bottom: 8px;">🔒 লাইসেন্স সক্রিয়করণ</h3>
+        <p style="font-size: 13px; color: #94a3b8; margin-bottom: 18px;">সফটওয়্যারটি ব্যবহার করতে আপনার লাইসেন্স কী প্রবেশ করান।</p>
+        
+        <input type="text" v-model="licenseInputKey" @keyup.enter="validateLicense" placeholder="XXXX-XXXX-XXXX" style="width: 100%; padding: 10px; background: #0f172a; border: 1px solid #475569; border-radius: 6px; color: #fff; text-align: center; font-size: 14px; margin-bottom: 12px; outline: none;">
+        
+        <button @click="validateLicense" :disabled="isVerifying" style="width: 100%; padding: 10px; background: #38bdf8; color: #042f2e; border: none; border-radius: 6px; font-weight: 700; cursor: pointer;">
+          {{ isVerifying ? 'যাচাই করা হচ্ছে...' : 'সক্রিয় করুন' }}
+        </button>
+        
+        <p :style="{ color: licenseMsgColor, fontSize: '12px', marginTop: '10px', minHeight: '18px' }">{{ licenseMsg }}</p>
+      </div>
+    </div> -->
+
+    <main class="editor-container">
+      
+      <!-- সাইডবার কন্ট্রোল প্যানেল -->
+      <aside class="sidebar-panel">
+        
+        <!-- সলিড ট্যাব নেভিগেশন -->
+        <div class="tabs-nav">
+          <button :class="['tab-btn', { active: currentTab === 'text' }]" @click="currentTab = 'text'">টাইপোগ্রাফি</button>
+          <button :class="['tab-btn', { active: currentTab === 'media' }]" @click="currentTab = 'media'">মিডিয়া</button>
+          <button :class="['tab-btn', { active: currentTab === 'canvas' }]" @click="currentTab = 'canvas'">লেআউট</button>
+        </div>
+
+        <!-- ১. টাইপোগ্রাফি ট্যাব -->
+        <div v-show="currentTab === 'text'" class="tab-content">
+          
+          <!-- ৩টি মূল শিরোনাম অ্যাকর্ডিয়ন সেকশন (২য় লাইনে মাল্টি-লাইন সাপোর্ট) -->
+          <div class="control-group accordion-group">
+            <div class="accordion-header" @click="isHeadlinesOpen = !isHeadlinesOpen">
+              <div class="accordion-title">
+                <span>✍️ মূল শিরোনামসমূহ (৩টি লাইন)</span>
+              </div>
+              <span class="accordion-arrow" :class="{ 'rotate': isHeadlinesOpen }">▼</span>
+            </div>
+
+            <div v-show="isHeadlinesOpen" class="accordion-body">
+              <div v-for="(line, idx) in card.lines" :key="idx" class="headline-subgroup">
+                <div class="control-header">
+                  <h4>লাইন {{ idx + 1 }} {{ idx === 1 ? '(হাইলাইট - মাল্টিপল লাইন)' : '' }}</h4>
+                  <div style="display: flex; align-items: center; gap: 8px;">
+                    <!-- শুধুমাত্র ২য় লাইনের জন্য টেক্সট অ্যালাইনমেন্ট বাটন গ্রুপ -->
+                  <div v-if="idx === 1" class="align-btn-group">
+                    <button 
+                      type="button" 
+                      :class="['align-btn', { active: line.align === 'left' }]" 
+                      @click="line.align = 'left'" 
+                      title="বামে সারিবদ্ধ (Left)">
+                      ⇤
+                    </button>
+                    <button 
+                      type="button" 
+                      :class="['align-btn', { active: line.align === 'center' }]" 
+                      @click="line.align = 'center'" 
+                      title="মাঝখানে সারিবদ্ধ (Center)">
+                      ≡
+                    </button>
+                    <button 
+                      type="button" 
+                      :class="['align-btn', { active: line.align === 'right' }]" 
+                      @click="line.align = 'right'" 
+                      title="ডানে সারিবদ্ধ (Right)">
+                      ⇥
+                    </button>
+                    <button 
+                      type="button" 
+                      :class="['align-btn', { active: line.align === 'justify' }]" 
+                      @click="line.align = 'justify'" 
+                      title="উভয় পাশে সমান (Justify)">
+                      ≣
+                    </button>
+                  </div>
+                    <button 
+                      type="button" 
+                      :class="['bold-toggle-btn', { active: line.isBold }]" 
+                      @click="line.isBold = !line.isBold"
+                      title="বোল্ড অন/অফ">
+                      B
+                    </button>
+                    <input type="color" v-model="line.color" class="color-picker-input" title="রং পরিবর্তন">
+                  </div>
+                </div>
+
+                <!-- ২য় লাইনের জন্য মাল্টিপল লাইন টেক্সট-এরিয়া -->
+                <textarea v-if="idx === 1" v-model="line.text" rows="3" placeholder="শিরোনাম ২য় লাইন লিখুন (Enter চাপলে নতুন লাইন হবে)..." style="resize: vertical;"></textarea>
+                <!-- ১ম ও ৩য় লাইনের জন্য সিঙ্গেল ইনপুট -->
+                <input v-else type="text" v-model="line.text" :placeholder="'শিরোনাম লাইন ' + (idx + 1) + ' লিখুন...'">
+                
+                <select v-model="line.font">
+                  <option value="'Kalpurush', sans-serif">কালপুরুষ (Kalpurush)</option>
+                  <option value="'Hind Siliguri', sans-serif">হিন্দ শিলিগুড়ি (Hind Siliguri)</option>
+                  <option value="'Anek Bangla', sans-serif">অ্যানেক বাংলা (Anek Bangla)</option>
+                  <option value="'Noto Serif Bengali', serif">নোটো সেরিফ (Noto Serif)</option>
+                </select>
+
+                <div class="slider-box">
+                  <label>সাইজ:</label>
+                  <input type="range" v-model.number="line.fontSize" min="20" max="110">
+                  <span>{{ line.fontSize }}px</span>
+                  <label style="margin-left: 6px;">স্পেস:</label>
+                  <input type="range" v-model.number="line.spacing" min="-2" max="10" step="0.5">
+                  <span>{{ line.spacing }}px</span>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- নিউজ স্টিকার / ব্যাজ -->
+          <div class="control-group">
+            <div class="control-header">
+              <h4>নিউজ স্টিকার / ব্যাজ</h4>
+              <label class="check-label">
+                <input type="checkbox" v-model="card.sticker.show"> দেখাও
+              </label>
+            </div>
+            
+            <div style="display: flex; gap: 8px;">
+              <select v-model="card.sticker.type" style="flex: 1;">
+                <option value="🔴 ব্রেকিং নিউজ">🔴 ব্রেকিং নিউজ</option>
+                <option value="⚡ এক্সক্লুসিভ">⚡ এক্সক্লুসিভ</option>
+                <option value="📌 বিশেষ প্রতিবেদন">📌 বিশেষ প্রতিবেদন</option>
+                <option value="🚨 জরুরি খবর">🚨 জরুরি খবর</option>
+                <option value="LIVE">🔴 লাইভ (LIVE)</option>
+                <option value="custom">✍️ কাস্টম লিখুন...</option>
+              </select>
+              <input type="color" v-model="card.sticker.color" style="width: 40px; height: 34px; border:none; border-radius: 4px; cursor: pointer;">
+            </div>
+
+            <input v-if="card.sticker.type === 'custom'" type="text" v-model="card.sticker.customText" placeholder="কাস্টম স্টিকার লিখুন..." style="margin-top: 4px;">
+            
+            <div class="slider-box">
+              <label>সাইজ:</label>
+              <input type="range" v-model.number="card.sticker.scale" min="0.6" max="2.0" step="0.05">
+              <span>{{ card.sticker.scale.toFixed(2) }}x</span>
+            </div>
+          </div>
+
+          <!-- তারিখ প্রদর্শন -->
+          <div class="control-group">
+            <div class="control-header">
+              <h4>তারিখ প্রদর্শন</h4>
+              <label class="check-label">
+                <input type="checkbox" v-model="card.date.show"> দেখাও
+              </label>
+            </div>
+            <input type="text" v-model="card.date.text">
+            <div class="slider-box">
+              <label>ফন্ট:</label>
+              <input type="range" v-model.number="card.date.fontSize" min="14" max="50">
+              <span>{{ card.date.fontSize }}px</span>
+            </div>
+          </div>
+
+          <!-- ফুটনোট / ব্যাজ -->
+          <div class="control-group">
+            <div class="control-header">
+              <h4>ফুটনোট / ব্যাজ</h4>
+              <label class="check-label">
+                <input type="checkbox" v-model="card.badge.show"> দেখাও
+              </label>
+            </div>
+            <textarea v-model="card.badge.text" rows="2" style="resize: vertical;"></textarea>
+            <div class="slider-box">
+              <label>ফন্ট:</label>
+              <input type="range" v-model.number="card.badge.fontSize" min="14" max="45">
+              <span>{{ card.badge.fontSize }}px</span>
+            </div>
+          </div>
+
+        </div>
+
+        <!-- ২. মিডিয়া ট্যাব (স্থির বেস লেয়ার ও ড্র্যাগেবল কাস্টম লেয়ার) -->
+        <div v-show="currentTab === 'media'" class="tab-content">
+          
+          <!-- [সেকশন ১] স্থির বেস লেয়ারসমূহ (কোনো সরানো লাগবে না) -->
+          <div style="font-size: 11px; font-weight: 700; color: var(--accent); text-transform: uppercase; letter-spacing: 0.5px; margin-bottom: -4px;">
+            🔒 স্থির বেস লেয়ার (Fixed Layers)
+          </div>
+
+          <div v-for="layer in fixedLayers" :key="layer.id" class="layer-item">
+            <div class="layer-header" @click="layer.isExpanded = !layer.isExpanded">
+              <div class="layer-title-area">
+                <span :style="{ opacity: layer.visible ? 1 : 0.4 }">{{ layer.name }}</span>
+              </div>
+              <div class="layer-actions" @click.stop>
+                <button type="button" class="layer-btn" @click="layer.visible = !layer.visible" :title="layer.visible ? 'লুকান' : 'দেখান'">
+                  {{ layer.visible ? '👁️' : '🚫' }}
+                </button>
+              </div>
+            </div>
+
+            <div v-show="layer.isExpanded" class="layer-body">
+              <label class="file-dropzone">
+                <span>{{ layer.instance ? '🔄 ছবি পরিবর্তন করুন' : '📷 ছবি সিলেক্ট করুন' }}</span>
+                <input type="file" accept="image/*" @change="e => handleLayerFileUpload(e, layer)">
+              </label>
+
+              <div class="slider-box">
+                <label>অপাসিটি:</label>
+                <input type="range" v-model.number="layer.opacity" min="0.05" max="1.0" step="0.05">
+                <span>{{ Math.round(layer.opacity * 100) }}%</span>
+              </div>
+
+              <div class="slider-box">
+                <label>স্কেল / সাইজ:</label>
+                <input type="range" v-model.number="layer.scale" min="0.2" max="3.5" step="0.05">
+                <span>{{ layer.scale.toFixed(2) }}x</span>
+              </div>
+
+              <button v-if="layer.id === 'main_bg'" type="button" @click="resetMainBgPosition" class="btn btn-outline" style="padding: 5px 10px; font-size: 11px;">
+                🔄 সেন্টারে রিসেট করুন
+              </button>
+            </div>
+          </div>
+
+          <!-- [সেকশন ২] ড্র্যাগেবল কাস্টম ইমেজ লেয়ারসমূহ -->
+          <div style="display: flex; justify-content: space-between; align-items: center; margin-top: 8px; margin-bottom: -4px;">
+            <div style="font-size: 11px; font-weight: 700; color: #a7f3d0; text-transform: uppercase; letter-spacing: 0.5px;">
+              ✨ অতিরিক্ত ইমেজ লেয়ার (ড্র্যাগ করে সাজান)
+            </div>
+            <button type="button" @click="addNewImageLayer" class="btn btn-accent" style="padding: 5px 10px; font-size: 12px;">
+              ➕ নতুন লেয়ার
+            </button>
+          </div>
+
+          <div v-if="customLayers.length === 0" style="padding: 14px; text-align: center; color: var(--text-muted); font-size: 12px; border: 1px dashed var(--border); border-radius: 8px;">
+            কোনো অতিরিক্ত লেয়ার নেই। "নতুন লেয়ার" বাটনে চাপুন।
+          </div>
+
+<!-- ড্র্যাগেবল কাস্টম লেয়ার লিস্ট (শুধুমাত্র হেডারে ড্র্যাগ সক্রিয়) -->
+          <div 
+            v-for="(layer, cIndex) in customLayers" 
+            :key="layer.id" 
+            class="layer-item"
+            :class="{ 'dragging': draggingLayerId === layer.id }"
+            @dragover.prevent="handleDragOver($event, layer.id)"
+            @drop="handleDrop($event, layer.id)"
+          >
+            <!-- শুধুমাত্র হেডারটিতে draggable="true" দেওয়া হয়েছে -->
+            <div 
+              class="layer-header" 
+              draggable="true"
+              @dragstart="handleDragStart($event, layer.id)"
+              @dragend="handleDragEnd"
+              @click="layer.isExpanded = !layer.isExpanded"
+            >
+              <div class="layer-title-area">
+                <span class="drag-handle" title="মাউস চেপে ধরে উপরে-নিচে নিয়ে সাজান">⠿</span>
+                <span :style="{ opacity: layer.visible ? 1 : 0.4 }">{{ layer.name }}</span>
+              </div>
+              <div class="layer-actions" @click.stop>
+                <button type="button" class="layer-btn" @click="layer.visible = !layer.visible" :title="layer.visible ? 'লুকান' : 'দেখান'">
+                  {{ layer.visible ? '👁️' : '🚫' }}
+                </button>
+                <button type="button" class="layer-btn" :disabled="cIndex === customLayers.length - 1" @click="moveCustomLayer(cIndex, 1)" title="উপরে আনুন">
+                  ▲
+                </button>
+                <button type="button" class="layer-btn" :disabled="cIndex === 0" @click="moveCustomLayer(cIndex, -1)" title="নিচে নামান">
+                  ▼
+                </button>
+                <button type="button" class="layer-btn" @click="deleteLayer(layer.id)" style="color: #ef4444;" title="মুছে ফেলুন">
+                  ✖
+                </button>
+              </div>
+            </div>
+
+            <!-- বডি সেকশন (ড্র্যাগ সম্পূর্ণ নিষ্ক্রিয় ও নিরাপদ) -->
+            <div v-show="layer.isExpanded" class="layer-body" draggable="false" @dragstart.stop.prevent>
+              <label class="file-dropzone" style="padding: 8px;">
+                <span>{{ layer.instance ? '🔄 ছবি পরিবর্তন করুন' : '📷 ছবি সিলেক্ট করুন' }}</span>
+                <input type="file" accept="image/*" @change="e => handleLayerFileUpload(e, layer)">
+              </label>
+
+              <div class="slider-box">
+                <label>অপাসিটি:</label>
+                <input type="range" v-model.number="layer.opacity" min="0.05" max="1.0" step="0.05">
+                <span>{{ Math.round(layer.opacity * 100) }}%</span>
+              </div>
+
+              <div class="slider-box">
+                <label>রোটেট:</label>
+                <input type="range" v-model.number="layer.rotation" min="-180" max="180" step="1">
+                <span>{{ layer.rotation }}°</span>
+              </div>
+
+              <div class="slider-box">
+                <label>স্কেল:</label>
+                <input type="range" v-model.number="layer.scale" min="0.1" max="3.5" step="0.05">
+                <span>{{ layer.scale.toFixed(2) }}x</span>
+              </div>
+
+              <!-- ফ্রি সাইজ টগল -->
+              <div style="background: rgba(255,255,255,0.02); padding: 8px; border-radius: 6px; border: 1px solid rgba(255,255,255,0.05);">
+                <div class="control-header" style="margin-bottom: 6px;">
+                  <label class="check-label">
+                    <input type="checkbox" v-model="layer.freeTransform"> ফ্রি সাইজ (কাস্টম রেশিও)
+                  </label>
+                  <button type="button" @click="resetLayerTransform(layer)" style="background: transparent; border: 1px solid var(--border); color: var(--text-muted); font-size: 10px; padding: 1px 5px; border-radius: 3px; cursor: pointer;">রিসেট</button>
+                </div>
+
+                <div v-if="layer.freeTransform" style="display: flex; flex-direction: column; gap: 6px;">
+                  <div class="slider-box">
+                    <label>প্রস্থ (W):</label>
+                    <input type="range" v-model.number="layer.customWidth" min="50" max="1500" step="10">
+                    <span>{{ layer.customWidth }}px</span>
+                  </div>
+                  <div class="slider-box">
+                    <label>উচ্চতা (H):</label>
+                    <input type="range" v-model.number="layer.customHeight" min="50" max="1500" step="10">
+                    <span>{{ layer.customHeight }}px</span>
+                  </div>
+                </div>
+              </div>
+
+              <!-- ড্রপ শ্যাডো ১ -->
+              <div class="shadow-box-group">
+                <div class="control-header">
+                  <label class="check-label" style="font-weight: 600; color: var(--accent);">
+                    <input type="checkbox" v-model="layer.shadow1.enabled"> ড্রপ শ্যাডো ১
+                  </label>
+                  <input v-if="layer.shadow1.enabled" type="color" v-model="layer.shadow1.color" title="শ্যাডো কালার" class="color-picker-input">
+                </div>
+
+                <div v-if="layer.shadow1.enabled" style="display: flex; flex-direction: column; gap: 5px;">
+                  <div class="slider-box">
+                    <label>ছড়ানো (Blur):</label>
+                    <input type="range" v-model.number="layer.shadow1.blur" min="0" max="80" step="1">
+                    <span>{{ layer.shadow1.blur }}px</span>
+                  </div>
+                  <div class="slider-box">
+                    <label>স্ট্রেচআউট (Spread):</label>
+                    <input type="range" v-model.number="layer.shadow1.spread" min="0" max="60" step="1">
+                    <span>{{ layer.shadow1.spread }}px</span>
+                  </div>
+                  <div class="slider-box">
+                    <label>দূরত্ব (Distance):</label>
+                    <input type="range" v-model.number="layer.shadow1.distance" min="0" max="100" step="1">
+                    <span>{{ layer.shadow1.distance }}px</span>
+                  </div>
+                  <div class="slider-box">
+                    <label>অ্যাঙ্গেল (Angle):</label>
+                    <input type="range" v-model.number="layer.shadow1.angle" min="0" max="360" step="5">
+                    <span>{{ layer.shadow1.angle }}°</span>
+                  </div>
+                  <div class="slider-box">
+                    <label>ঘনত্ব (Opacity):</label>
+                    <input type="range" v-model.number="layer.shadow1.opacity" min="0.1" max="1.0" step="0.05">
+                    <span>{{ Math.round(layer.shadow1.opacity * 100) }}%</span>
+                  </div>
+                </div>
+              </div>
+
+              <!-- ড্রপ শ্যাডো ২ -->
+              <div class="shadow-box-group">
+                <div class="control-header">
+                  <label class="check-label" style="font-weight: 600; color: #a78bfa;">
+                    <input type="checkbox" v-model="layer.shadow2.enabled"> ড্রপ শ্যাডো ২ (অতিরিক্ত)
+                  </label>
+                  <input v-if="layer.shadow2.enabled" type="color" v-model="layer.shadow2.color" title="শ্যাডো কালার" class="color-picker-input">
+                </div>
+
+                <div v-if="layer.shadow2.enabled" style="display: flex; flex-direction: column; gap: 5px;">
+                  <div class="slider-box">
+                    <label>ছড়ানো (Blur):</label>
+                    <input type="range" v-model.number="layer.shadow2.blur" min="0" max="80" step="1">
+                    <span>{{ layer.shadow2.blur }}px</span>
+                  </div>
+                  <div class="slider-box">
+                    <label>স্ট্রেচআউট (Spread):</label>
+                    <input type="range" v-model.number="layer.shadow2.spread" min="0" max="60" step="1">
+                    <span>{{ layer.shadow2.spread }}px</span>
+                  </div>
+                  <div class="slider-box">
+                    <label>দূরত্ব (Distance):</label>
+                    <input type="range" v-model.number="layer.shadow2.distance" min="0" max="100" step="1">
+                    <span>{{ layer.shadow2.distance }}px</span>
+                  </div>
+                  <div class="slider-box">
+                    <label>অ্যাঙ্গেল (Angle):</label>
+                    <input type="range" v-model.number="layer.shadow2.angle" min="0" max="360" step="5">
+                    <span>{{ layer.shadow2.angle }}°</span>
+                  </div>
+                  <div class="slider-box">
+                    <label>ঘনত্ব (Opacity):</label>
+                    <input type="range" v-model.number="layer.shadow2.opacity" min="0.1" max="1.0" step="0.05">
+                    <span>{{ Math.round(layer.shadow2.opacity * 100) }}%</span>
+                  </div>
+                </div>
+              </div>
+
+            </div>
+          </div>
+
+          <!-- বিজ্ঞাপন ব্যানার স্ট্রিপ -->
+          <div class="control-group" style="margin-top: 6px;">
+            <div class="control-header">
+              <h4>বিজ্ঞাপন ব্যানার (বটম স্ট্রিপ)</h4>
+              <label class="check-label">
+                <input type="checkbox" v-model="card.ad.show"> দেখাও
+              </label>
+            </div>
+            
+            <div v-show="card.ad.show" style="display: flex; flex-direction: column; gap: 8px;">
+              <div style="display: flex; gap: 8px;">
+                <select v-model="card.ad.mode" style="flex: 1;">
+                  <option value="text">টেক্সট বিজ্ঞাপন</option>
+                  <option value="image">ছবি / ব্যানার আপলোড</option>
+                </select>
+                <input v-if="card.ad.mode === 'text'" type="color" v-model="card.ad.bgColor" title="ব্যাকগ্রাউন্ড রং" style="width: 40px; height: 34px; border:none; border-radius: 4px; cursor: pointer;">
+              </div>
+
+              <div v-if="card.ad.mode === 'text'" style="display: flex; flex-direction: column; gap: 6px;">
+                <input type="text" v-model="card.ad.text" placeholder="বিজ্ঞাপনের লেখা লিখুন...">
+                <div style="display: flex; align-items: center; justify-content: space-between;">
+                  <label>টেক্সট কালার:</label>
+                  <input type="color" v-model="card.ad.textColor" style="width: 32px; height: 26px; border:none; cursor: pointer; background: transparent;">
+                </div>
+              </div>
+
+              <div v-else>
+                <label class="file-dropzone" style="padding: 8px;">
+                  <span>📢 ব্যানার ছবি (Horizontal) দিন</span>
+                  <input type="file" accept="image/*" @change="e => handleLayerFileUpload(e, card.ad)">
+                </label>
+              </div>
+
+              <div class="slider-box">
+                <label>উচ্চতা:</label>
+                <input type="range" v-model.number="card.ad.height" min="30" max="120" step="2">
+                <span>{{ card.ad.height }}px</span>
+              </div>
+            </div>
+          </div>
+
+        </div>
+
+        <!-- ৩. লেআউট ও ওভারলে ট্যাব (কাস্টম সাইজ ও ৪-মুখী ওভারলে) -->
+        <div v-show="currentTab === 'canvas'" class="tab-content">
+          
+          <!-- কাস্টম সাইজ সহ রেশিও ড্রপডাউন -->
+          <div class="control-group">
+            <h4>কার্ড সাইজ ও সোশ্যাল মিডিয়া সাইজিং</h4>
+            <select v-model="card.ratio" @change="setCanvasResolution">
+              <option value="1:1">1:1 Square (1080 × 1080 - FB / Insta Post)</option>
+              <option value="16:9">16:9 Landscape (1280 × 720 - YouTube / Web Portal)</option>
+              <option value="9:16">9:16 Story/Reels (1080 × 1920 - Vertical)</option>
+              <option value="custom">⚙️ কাস্টম সাইজ (পিক্সেল অনুযায়ী)...</option>
+            </select>
+
+            <!-- কাস্টম সাইজ ইনপুট ফিল্ডস -->
+            <div v-if="card.ratio === 'custom'" style="display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 4px;">
+              <div>
+                <label>প্রস্থ (Width):</label>
+                <input type="number" v-model.number="card.customCanvas.width" @change="setCanvasResolution" min="300" max="4000" step="10">
+              </div>
+              <div>
+                <label>উচ্চতা (Height):</label>
+                <input type="number" v-model.number="card.customCanvas.height" @change="setCanvasResolution" min="300" max="4000" step="10">
+              </div>
+            </div>
+          </div>
+
+          <!-- ওভারলে অন/অফ ও পজিশন (নিচে, উপরে, বামে, ডানে) -->
+          <div class="control-group">
+            <div class="control-header">
+              <h4>ওভারলে কন্ট্রোল (Overlay)</h4>
+              <label class="check-label">
+                <input type="checkbox" v-model="card.overlay.show"> অন / অফ
+              </label>
+            </div>
+
+            <div v-show="card.overlay.show" style="display: flex; flex-direction: column; gap: 8px;">
+              <div style="display: flex; gap: 8px;">
+                <!-- ৪-মুখী পজিশন নির্বাচন -->
+                <select v-model="card.overlay.position" style="flex: 1;" @change="handleOverlayPositionChange">
+                  <option value="bottom">⬇️ বটম ওভারলে (নিচে)</option>
+                  <option value="top">⬆️ টপ ওভারলে (উপরে)</option>
+                  <option value="left">⬅️ লেফট ওভারলে (বামে)</option>
+                  <option value="right">➡️ রাইট ওভারলে (ডানে)</option>
+                </select>
+                <select v-model="card.overlay.type" style="flex: 1;">
+                  <option value="gradient">গ্র্যাডিয়েন্ট শেড</option>
+                  <option value="solid">সলিড ব্যাকগ্রাউন্ড</option>
+                </select>
+              </div>
+
+              <div style="display: flex; gap: 8px; align-items: center;">
+                <input type="color" v-model="card.overlay.color" style="width: 44px; height: 32px; border:none; border-radius: 4px; cursor: pointer;">
+                <div class="color-presets">
+                  <div class="color-chip" style="background: #4a0000;" @click="card.overlay.color = '#4a0000'"></div>
+                  <div class="color-chip" style="background: #0f172a;" @click="card.overlay.color = '#0f172a'"></div>
+                  <div class="color-chip" style="background: #064e3b;" @click="card.overlay.color = '#064e3b'"></div>
+                  <div class="color-chip" style="background: #1e1b4b;" @click="card.overlay.color = '#1e1b4b'"></div>
+                </div>
+              </div>
+
+              <div class="slider-box">
+                <label>ঘনত্ব (Opacity):</label>
+                <input type="range" v-model.number="card.overlay.opacity" min="0.1" max="1.0" step="0.05">
+                <span>{{ Math.round(card.overlay.opacity * 100) }}%</span>
+              </div>
+
+              <div class="slider-box">
+                <label>{{ ['left', 'right'].includes(card.overlay.position) ? 'প্রস্থ (Width):' : 'উচ্চতা (Height):' }}</label>
+                <input type="range" v-model.number="card.overlay.sizeRatio" min="0.2" max="0.85" step="0.02">
+                <span>{{ Math.round(card.overlay.sizeRatio * 100) }}%</span>
+              </div>
+            </div>
+          </div>
+
+          <button class="btn btn-outline" @click="resetPositions" style="width: 100%;">
+            🔄 টেক্সট ও এলিমেন্টের পজিশন রিসেট
+          </button>
+
+        </div>
+
+      </aside>
+
+      <!-- প্রিভিউ ওয়ার্কস্পেস -->
+      <section class="workspace">
+        <div class="canvas-container">
+          <canvas 
+            ref="canvasRef" 
+            id="newsCanvas"
+            @mousedown="startDrag"
+            @touchstart="startDrag"
+            @wheel="handleWheelZoom"
+          ></canvas>
+        </div>
+        <p class="canvas-tip">💡 মাউস চেপে যেকোনো শিরোনাম, স্টিকার, লোগো, বা অতিরিক্ত ছবি টেনে ইচ্ছামতো পজিশন করুন</p>
+
+        <div class="action-bar">
+          <button class="btn btn-accent" @click="downloadCard">💾 হাই-রেজোলিউশন ডাউনলোড</button>
+        </div>
+      </section>
+
+    </main>
+  </div>
+
+  <script src="/js/news-card-script.js"></script>
+</body>
+</html>

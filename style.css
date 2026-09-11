@@ -1,0 +1,1330 @@
+/* আধুনিক Klippa ও ড্যাশবোর্ড স্টাইল */
+:root {
+  --primary-color: #0b57d0;
+  --primary-hover: #0842a0;
+  --bg-color: #f8fafc;
+  --card-bg: #ffffff;
+  --border-color: #e2e8f0;
+  --border-active: #0b57d0;
+  --text-dark: #0f172a;
+  --text-muted: #64748b;
+  --docx-blue: #185abd;
+  --docx-hover: #10438c;
+  --radius-lg: 16px;
+  --radius-md: 10px;
+  --radius-sm: 6px;
+  --shadow-sm: 0 1px 3px rgba(0, 0, 0, 0.05);
+  --shadow-md: 0 4px 15px rgba(0, 0, 0, 0.06);
+  --shadow-lg: 0 10px 25px -5px rgba(15, 23, 42, 0.08), 0 8px 10px -6px rgba(15, 23, 42, 0.04);
+}
+
+* {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+}
+
+body {
+  font-family: 'Inter', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  background-color: var(--bg-color);
+  color: var(--text-dark);
+  line-height: 1.6;
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+}
+
+/* নেভিগেশন বার */
+.navbar {
+  background-color: var(--card-bg);
+  border-bottom: 1px solid var(--border-color);
+  padding: 14px 24px;
+  position: sticky;
+  top: 0;
+  z-index: 100;
+}
+
+.nav-container {
+  max-width: 1240px;
+  margin: 0 auto;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 20px;
+}
+
+.brand-link {
+  text-decoration: none;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: inherit;
+}
+
+.brand-name {
+  font-size: 20px;
+  font-weight: 800;
+  color: var(--text-dark);
+  letter-spacing: -0.5px;
+}
+
+.badge {
+  background-color: #e0e7ff;
+  color: #3730a3;
+  font-size: 11px;
+  padding: 3px 8px;
+  border-radius: 20px;
+  font-weight: 600;
+  vertical-align: middle;
+}
+
+.nav-links {
+  display: flex;
+  gap: 8px;
+}
+
+.nav-link {
+  text-decoration: none;
+  color: var(--text-muted);
+  font-size: 14px;
+  font-weight: 600;
+  padding: 8px 14px;
+  border-radius: var(--radius-sm);
+  transition: all 0.2s;
+}
+
+.nav-link:hover {
+  color: var(--primary-color);
+  background: #f1f5f9;
+}
+
+.nav-link.active {
+  color: var(--primary-color);
+  background: #eff6ff;
+}
+
+.lang-selector-nav {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.lang-selector-nav label {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--text-muted);
+}
+
+.lang-selector-nav select {
+  padding: 7px 12px;
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius-sm);
+  background-color: #fff;
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--text-dark);
+  cursor: pointer;
+  outline: none;
+  transition: all 0.2s;
+}
+
+.lang-selector-nav select:focus {
+  border-color: var(--primary-color);
+  box-shadow: 0 0 0 3px rgba(11, 87, 208, 0.15);
+}
+
+/* মূল লেআউট */
+.main-wrapper {
+  max-width: 1240px;
+  margin: 0 auto;
+  padding: 40px 20px 60px;
+  width: 100%;
+  flex: 1;
+}
+
+/* হোমপেজ হিরো */
+.home-hero {
+  text-align: center;
+  margin-bottom: 45px;
+}
+
+.home-hero h1 {
+  font-size: 38px;
+  font-weight: 800;
+  letter-spacing: -1px;
+  color: var(--text-dark);
+  margin-bottom: 12px;
+}
+
+.home-sub {
+  color: var(--text-muted);
+  font-size: 17px;
+  max-width: 720px;
+  margin: 0 auto;
+}
+
+/* ফিচার কার্ড গ্রিড */
+.feature-grid {
+.feature-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr; /* প্রতি সারিতে ২টি করে কার্ড পাশাপাশি বসাবে */
+  gap: 28px;
+  margin-bottom: 40px;
+}
+}
+
+.feature-card {
+  background: var(--card-bg);
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius-lg);
+  padding: 36px 32px;
+  box-shadow: var(--shadow-md);
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  transition: transform 0.2s, box-shadow 0.2s;
+}
+
+.feature-card:hover {
+  transform: translateY(-3px);
+  box-shadow: var(--shadow-lg);
+}
+
+.feature-card.featured {
+  border-color: #93c5fd;
+  background: linear-gradient(180deg, #ffffff 0%, #f0f7ff 100%);
+}
+
+.card-badge {
+  position: absolute;
+  top: 20px;
+  right: 20px;
+  background: #16a34a;
+  color: white;
+  font-size: 11px;
+  font-weight: 700;
+  padding: 4px 10px;
+  border-radius: 20px;
+}
+
+.card-icon {
+  font-size: 40px;
+  margin-bottom: 16px;
+}
+
+.feature-card h3 {
+  font-size: 22px;
+  font-weight: 800;
+  color: var(--text-dark);
+  margin-bottom: 10px;
+}
+
+.feature-card p {
+  color: var(--text-muted);
+  font-size: 15px;
+  line-height: 1.6;
+  margin-bottom: 20px;
+  flex: 1;
+}
+
+.feature-points {
+  list-style: none;
+  margin-bottom: 25px;
+}
+
+.feature-points li {
+  font-size: 14px;
+  color: #334155;
+  margin-bottom: 8px;
+  font-weight: 500;
+}
+
+.card-btn {
+  text-decoration: none;
+  font-size: 15px;
+  justify-content: space-between;
+}
+
+.card-btn .arrow {
+  font-size: 18px;
+}
+
+/* ইনফো ব্যানার */
+.info-banner {
+  background: white;
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius-lg);
+  padding: 28px 32px;
+  display: grid;
+  grid-template-columns: 1fr 1fr 1fr;
+  gap: 30px;
+}
+
+.info-item {
+  display: flex;
+  gap: 16px;
+  align-items: flex-start;
+}
+
+.info-icon {
+  font-size: 28px;
+}
+
+.info-item h4 {
+  font-size: 16px;
+  font-weight: 700;
+  color: var(--text-dark);
+  margin-bottom: 4px;
+}
+
+.info-item p {
+  font-size: 13px;
+  color: var(--text-muted);
+  line-height: 1.5;
+}
+
+/* কনভার্টার পেজের হিরো */
+.hero-section {
+  text-align: center;
+  margin-bottom: 30px;
+}
+
+.hero-section h1 {
+  font-size: 30px;
+  font-weight: 800;
+  letter-spacing: -0.8px;
+  margin-bottom: 8px;
+}
+
+.hero-section p {
+  color: var(--text-muted);
+  font-size: 15px;
+  max-width: 650px;
+  margin: 0 auto;
+}
+
+/* ২-কলাম স্প্লিট কার্ড */
+.converter-card {
+  background: var(--card-bg);
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-lg);
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  overflow: hidden;
+  min-height: 540px;
+}
+
+.panel {
+  padding: 28px;
+  display: flex;
+  flex-direction: column;
+}
+
+.left-panel {
+  border-right: 1px solid var(--border-color);
+  background-color: #ffffff;
+}
+
+.right-panel {
+  background-color: #fcfcfd;
+}
+
+.panel-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  margin-bottom: 18px;
+  gap: 15px;
+  flex-wrap: wrap;
+}
+
+.panel-header h3 {
+  font-size: 18px;
+  font-weight: 700;
+  color: var(--text-dark);
+}
+
+.file-hint {
+  font-size: 12px;
+  color: var(--text-muted);
+  background: #f1f5f9;
+  padding: 3px 8px;
+  border-radius: 4px;
+  font-weight: 500;
+}
+
+.sub-text {
+  font-size: 13px;
+  color: var(--text-muted);
+  margin-top: 2px;
+}
+
+/* ড্রপজোন */
+.dropzone {
+  border: 2px dashed #cbd5e1;
+  border-radius: var(--radius-md);
+  background-color: #f8fafc;
+  min-height: 290px;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  position: relative;
+  cursor: pointer;
+  transition: all 0.25s ease;
+  overflow: hidden;
+  outline: none;
+}
+
+.dropzone:hover, .dropzone.dragover, .dropzone:focus-visible {
+  border-color: var(--primary-color);
+  background-color: #eff6ff;
+}
+
+.file-input {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+  opacity: 0;
+  cursor: pointer;
+  z-index: 2;
+}
+
+.dropzone-content {
+  text-align: center;
+  padding: 30px 20px;
+}
+
+.upload-icon {
+  color: var(--primary-color);
+  margin-bottom: 12px;
+}
+
+.dropzone-title {
+  font-size: 15px;
+  font-weight: 600;
+  color: var(--text-dark);
+  margin-bottom: 4px;
+}
+
+.browse-link {
+  color: var(--primary-color);
+  text-decoration: underline;
+}
+
+.dropzone-sub {
+  font-size: 13px;
+  color: var(--text-muted);
+}
+
+/* ইমেজ প্রিভিউ */
+.preview-wrapper {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+  background: #000;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  z-index: 3;
+}
+
+.preview-wrapper img {
+  max-width: 100%;
+  max-height: 100%;
+  object-fit: contain;
+}
+
+/* Accuracy Booster ফিল্টার টুলবার */
+.filter-toolbar {
+  margin-top: 14px;
+  background: #f8fafc;
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius-md);
+  padding: 10px 14px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.filter-label {
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--text-dark);
+}
+
+.filter-options {
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+.filter-btn {
+  padding: 6px 11px;
+  font-size: 12px;
+  font-weight: 600;
+  border: 1px solid var(--border-color);
+  background: #ffffff;
+  color: var(--text-dark);
+  border-radius: var(--radius-sm);
+  cursor: pointer;
+  transition: all 0.2s;
+}
+
+.filter-btn:hover {
+  background: #eff6ff;
+  border-color: #bfdbfe;
+  color: var(--primary-color);
+}
+
+.filter-btn.active {
+  background: var(--primary-color);
+  color: #ffffff;
+  border-color: var(--primary-color);
+  box-shadow: 0 2px 6px rgba(11, 87, 208, 0.25);
+}
+
+/* পিডিএফ তথ্য কার্ড */
+.pdf-info-card {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+  background: #f8fafc;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: center;
+  padding: 24px;
+  text-align: center;
+  z-index: 3;
+}
+
+.pdf-icon {
+  font-size: 54px;
+  margin-bottom: 12px;
+}
+
+.pdf-details h4 {
+  font-size: 16px;
+  font-weight: 700;
+  color: var(--text-dark);
+  word-break: break-all;
+  margin-bottom: 6px;
+}
+
+.pdf-details p {
+  font-size: 14px;
+  color: var(--text-muted);
+  font-weight: 500;
+}
+
+.remove-btn {
+  position: absolute;
+  top: 10px;
+  right: 10px;
+  background: rgba(15, 23, 42, 0.75);
+  color: #fff;
+  border: none;
+  font-size: 20px;
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: background 0.2s;
+  z-index: 4;
+}
+
+.remove-btn:hover {
+  background: #ef4444;
+}
+
+/* বাটনসমূহ */
+.action-bar {
+  margin-top: 18px;
+}
+
+.btn-primary {
+  width: 100%;
+  padding: 13px 20px;
+  background-color: var(--primary-color);
+  color: #ffffff;
+  border: none;
+  border-radius: var(--radius-md);
+  font-size: 15px;
+  font-weight: 600;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  transition: all 0.2s;
+}
+
+.btn-primary:hover:not(:disabled) {
+  background-color: var(--primary-hover);
+  box-shadow: 0 4px 12px rgba(11, 87, 208, 0.25);
+}
+
+.btn-primary:disabled {
+  background-color: #94a3b8;
+  cursor: not-allowed;
+  box-shadow: none;
+}
+
+/* প্রগ্রেস বক্স */
+.progress-box {
+  margin-top: 15px;
+}
+
+.progress-header {
+  display: flex;
+  justify-content: space-between;
+  font-size: 13px;
+  font-weight: 600;
+  margin-bottom: 6px;
+  color: var(--text-dark);
+}
+
+.progress-track {
+  width: 100%;
+  height: 7px;
+  background-color: #e2e8f0;
+  border-radius: 10px;
+  overflow: hidden;
+}
+
+.progress-fill {
+  width: 0%;
+  height: 100%;
+  background: linear-gradient(90deg, #0b57d0, #38bdf8);
+  transition: width 0.2s ease;
+}
+
+.progress-sub {
+  font-size: 12px;
+  color: var(--text-muted);
+  margin-top: 5px;
+  font-weight: 500;
+}
+
+.action-buttons {
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+.btn-secondary {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 7px 11px;
+  background: #ffffff;
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius-sm);
+  color: var(--text-dark);
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.15s;
+}
+
+.btn-secondary:hover:not(:disabled) {
+  background: #f1f5f9;
+  border-color: #cbd5e1;
+}
+
+.btn-secondary:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+/* Word (.docx) ডাউনলোড বাটন */
+.btn-docx {
+  background-color: #eff6ff;
+  border-color: #bfdbfe;
+  color: var(--docx-blue);
+  font-weight: 700;
+}
+
+.btn-docx:hover:not(:disabled) {
+  background-color: #dbeafe;
+  border-color: #93c5fd;
+  color: var(--docx-hover);
+}
+
+.btn-clear:hover:not(:disabled) {
+  background: #fef2f2;
+  border-color: #fca5a5;
+  color: #dc2626;
+}
+
+.editor-container {
+  flex: 1;
+  display: flex;
+  margin-top: 10px;
+}
+
+textarea {
+  width: 100%;
+  height: 100%;
+  min-height: 330px;
+  padding: 18px 20px;
+  background: #ffffff;
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius-md);
+  color: #1e293b;
+  font-size: 15px;
+  line-height: 1.8;
+  white-space: pre-wrap;
+  word-wrap: break-word;
+  resize: vertical;
+  outline: none;
+  font-family: inherit;
+  transition: border-color 0.2s;
+}
+
+textarea:focus {
+  border-color: var(--primary-color);
+}
+
+.footer {
+  text-align: center;
+  padding: 24px;
+  font-size: 13px;
+  color: var(--text-muted);
+  border-top: 1px solid var(--border-color);
+  background: #ffffff;
+  margin-top: auto;
+}
+
+@media (max-width: 880px) {
+  .converter-card, .feature-grid, .info-banner {
+    grid-template-columns: 1fr;
+  }
+  .left-panel {
+    border-right: none;
+    border-bottom: 1px solid var(--border-color);
+  }
+  .nav-container {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+  .nav-links {
+    width: 100%;
+    justify-content: flex-start;
+  }
+  .main-wrapper {
+    padding-top: 20px;
+  }
+  .home-hero h1 {
+    font-size: 28px;
+  }
+}
+/* চেকারবোর্ড ট্রান্সপারেন্ট প্রিভিউ বক্স */
+.transparent-preview-box {
+  flex: 1;
+  min-height: 330px;
+  background-color: #ffffff;
+  background-image: 
+    linear-gradient(45deg, #e5e7eb 25%, transparent 25%), 
+    linear-gradient(-45deg, #e5e7eb 25%, transparent 25%), 
+    linear-gradient(45deg, transparent 75%, #e5e7eb 75%), 
+    linear-gradient(-45deg, transparent 75%, #e5e7eb 75%);
+  background-size: 16px 16px;
+  background-position: 0 0, 0 8px, 8px -8px, -8px 0px;
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius-md);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+  position: relative;
+  margin-top: 10px;
+  padding: 15px;
+}
+
+.transparent-preview-box img {
+  max-width: 100%;
+  max-height: 380px;
+  object-fit: contain;
+}
+
+.placeholder-text {
+  text-align: center;
+  color: var(--text-muted);
+  font-size: 14px;
+  max-width: 320px;
+  background: rgba(255, 255, 255, 0.85);
+  padding: 15px;
+  border-radius: 8px;
+}
+/* এডিটর ওয়ার্কস্পেস ও Cropper বক্স */
+.cropper-wrapper {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+  background: #0f172a;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 3;
+}
+
+.cropper-wrapper img {
+  max-width: 100%;
+  max-height: 100%;
+  display: block;
+}
+
+/* এডিটর টুলবার */
+.editor-toolbar {
+  margin-top: 14px;
+  background: #f8fafc;
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius-md);
+  padding: 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.tool-group {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+.tool-title {
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--text-muted);
+  min-width: 90px;
+}
+
+.tool-btn {
+  padding: 5px 10px;
+  font-size: 12px;
+  font-weight: 600;
+  border: 1px solid var(--border-color);
+  background: #ffffff;
+  border-radius: var(--radius-sm);
+  cursor: pointer;
+  transition: all 0.2s;
+}
+
+.tool-btn:hover {
+  background: #eff6ff;
+  border-color: #bfdbfe;
+  color: var(--primary-color);
+}
+
+.tool-btn.active {
+  background: var(--primary-color);
+  color: #ffffff;
+  border-color: var(--primary-color);
+}
+
+.passport-btn.active {
+  background: #16a34a;
+  border-color: #16a34a;
+}
+
+/* ক্রপড রেজাল্ট প্রিভিউ বক্স */
+.preview-result-box {
+  flex: 1;
+  min-height: 330px;
+  background-color: #f1f5f9;
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius-md);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+  margin-top: 10px;
+  padding: 15px;
+}
+
+.preview-result-box img {
+  max-width: 100%;
+  max-height: 380px;
+  object-fit: contain;
+  box-shadow: 0 4px 15px rgba(0, 0, 0, 0.12);
+  border-radius: 4px;
+  background: #ffffff;
+}
+/* প্রিন্ট মোডাল স্টাইল */
+.modal-overlay {
+  position: fixed;
+  top: 0;
+  left: 0;
+  width: 100vw;
+  height: 100vh;
+  background: rgba(15, 23, 42, 0.7);
+  backdrop-filter: blur(3px);
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  z-index: 1000;
+  padding: 20px;
+}
+
+.modal-card {
+  background: #ffffff;
+  border-radius: var(--radius-lg);
+  max-width: 900px;
+  width: 100%;
+  max-height: 92vh;
+  display: flex;
+  flex-direction: column;
+  box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.2);
+  overflow: hidden;
+}
+
+.modal-header {
+  padding: 16px 24px;
+  border-bottom: 1px solid var(--border-color);
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+
+.close-modal-btn {
+  background: none;
+  border: none;
+  font-size: 28px;
+  color: var(--text-muted);
+  cursor: pointer;
+  line-height: 1;
+}
+
+.print-controls {
+  padding: 12px 24px;
+  background: #f8fafc;
+  border-bottom: 1px solid var(--border-color);
+  display: flex;
+  align-items: center;
+  gap: 20px;
+  flex-wrap: wrap;
+}
+
+.control-field {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 14px;
+}
+
+.control-field input {
+  width: 65px;
+  padding: 6px 10px;
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius-sm);
+  font-size: 14px;
+  font-weight: 700;
+}
+
+.a4-preview-scroll {
+  flex: 1;
+  overflow-y: auto;
+  padding: 24px;
+  background: #e2e8f0;
+  display: flex;
+  justify-content: center;
+}
+
+/* A4 কাগজের নিখুঁত মাপ ও প্রিন্ট লেআউট (Portrait: 210mm x 297mm) */
+.a4-sheet {
+  width: 210mm;
+  min-height: 297mm;
+  background: #ffffff;
+  padding: 8mm 0mm; /* উপরে-নিচে মার্জিন, দুইপাশে ফুল-প্রস্থ ৬টি ছবির জন্য */
+  box-shadow: 0 4px 12px rgba(0,0,0,0.15);
+  display: flex;
+  flex-direction: column;
+  gap: 2mm; /* সারির মধ্যকার কাটিং গ্যাপ */
+  box-sizing: border-box;
+}
+
+/* প্রতি লাইনে ৬টি পাসপোর্ট ছবি (35mm x 6 = 210mm) */
+.a4-row {
+  display: grid;
+  grid-template-columns: repeat(6, 35mm);
+  justify-content: center;
+  width: 100%;
+}
+
+.passport-print-item {
+  width: 35mm;
+  height: 45mm;
+  box-sizing: border-box;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  background: #fff;
+  border: 0.2mm solid #e5e7eb; /* কাটার সুবিধার জন্য হালকা সূক্ষ্ম বর্ডার */
+}
+
+.passport-print-item img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+/* ব্রাউজার প্রিন্টার উইন্ডোর জন্য রুলস */
+@media print {
+  body * {
+    visibility: hidden;
+  }
+  .modal-overlay, .modal-card, .a4-preview-scroll {
+    position: static;
+    width: 100%;
+    height: auto;
+    padding: 0;
+    background: none;
+    box-shadow: none;
+    overflow: visible;
+  }
+  #a4PrintArea, #a4PrintArea * {
+    visibility: visible;
+  }
+  #a4PrintArea {
+    position: absolute;
+    left: 0;
+    top: 0;
+    margin: 0;
+    padding: 0;
+    box-shadow: none;
+    width: 210mm;
+    height: 297mm;
+  }
+  @page {
+    size: A4 portrait;
+    margin: 0;
+  }
+}
+/* কাস্টম ড্র্যাগ ও স্লাইডার বার স্টাইল */
+.custom-rotate-bar {
+  background: #eff6ff;
+  padding: 8px 12px;
+  border-radius: var(--radius-sm);
+  border: 1px solid #bfdbfe;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.custom-rotate-bar input[type="range"] {
+  flex: 1;
+  cursor: pointer;
+  accent-color: var(--primary-color);
+}
+
+.angle-badge {
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--primary-color);
+  min-width: 38px;
+  text-align: center;
+  background: #ffffff;
+  padding: 2px 6px;
+  border-radius: 4px;
+  border: 1px solid #bfdbfe;
+}
+
+.tool-btn.small-btn {
+  padding: 3px 8px;
+  font-size: 11px;
+}
+
+/* ড্র্যাগ মোড অ্যাক্টিভ হলে বাটনের হাইলাইট */
+#dragRotateToggleBtn.active {
+  background: #16a34a;
+  border-color: #16a34a;
+  color: #ffffff;
+}
+/* কাস্টম ব্যাকগ্রাউন্ড টুলবার */
+.bg-options-toolbar {
+  margin-top: 10px;
+  background: #f8fafc;
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius-md);
+  padding: 8px 12px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.bg-color-btn {
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  border: 2px solid #cbd5e1;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 11px;
+  transition: transform 0.15s, border-color 0.15s;
+}
+
+.bg-color-btn:hover, .bg-color-btn.active {
+  transform: scale(1.15);
+  border-color: var(--primary-color);
+  box-shadow: 0 0 0 2px rgba(11, 87, 208, 0.2);
+}
+
+#customColorPicker {
+  width: 30px;
+  height: 30px;
+  border: none;
+  background: none;
+  cursor: pointer;
+}
+
+.small-upload-btn {
+  padding: 4px 10px;
+  font-size: 12px;
+  margin-left: auto;
+  cursor: pointer;
+}
+
+/* 4R সাইজ পেপার (4" x 6" / 102mm x 152mm) */
+.sheet-4r {
+  width: 102mm;
+  height: 152mm;
+  background: #ffffff;
+  padding: 4mm;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.2);
+  display: flex;
+  box-sizing: border-box;
+}
+
+/* ফুল সিঙ্গেল ছবি */
+.sheet-4r.layout-single {
+  align-items: center;
+  justify-content: center;
+}
+.sheet-4r.layout-single img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+/* ৪টি পাসপোর্ট কপি (২টি করে ২ সারিতে) */
+.sheet-4r.layout-passport {
+  display: grid;
+  grid-template-columns: repeat(2, 45mm);
+  grid-template-rows: repeat(2, 60mm);
+  gap: 4mm;
+  justify-content: center;
+  align-content: center;
+}
+
+/* ৮টি পাসপোর্ট কপি (৪ সারিতে ২টি করে অথবা ২ সারিতে ৪টি) */
+.sheet-4r.layout-passport_eight {
+  display: grid;
+  grid-template-columns: repeat(2, 45mm);
+  grid-template-rows: repeat(4, 33mm);
+  gap: 2mm;
+  justify-content: center;
+  align-content: center;
+}
+
+.sheet-4r .print-item {
+  box-sizing: border-box;
+  background: #fff;
+  border: 0.2mm solid #e5e7eb;
+  overflow: hidden;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+}
+
+.sheet-4r .print-item img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+/* 4R প্রিন্ট মিডিয়া কোয়েরি */
+@media print {
+  body * {
+    visibility: hidden;
+  }
+  #sheet4RArea, #sheet4RArea * {
+    visibility: visible;
+  }
+  #sheet4RArea {
+    position: absolute;
+    left: 0;
+    top: 0;
+    width: 102mm;
+    height: 152mm;
+    margin: 0;
+    padding: 3mm;
+    box-shadow: none;
+  }
+  @page {
+    size: 4in 6in portrait;
+    margin: 0;
+  }
+}
+/* =======================================================
+   মোবাইল ও বিভিন্ন স্ক্রিনের জন্য রেসপন্সিভ রুলস
+   ======================================================= */
+
+/* মূল কন্টেইনার ফ্লেক্সিবল রাখা */
+*, *::before, *::after {
+  box-sizing: border-box;
+}
+
+img, canvas {
+  max-width: 100%;
+  height: auto;
+}
+
+/* ট্যাবলেট স্ক্রিন (১০২৪ পিক্সেল বা তার নিচে) */
+@media screen and (max-width: 1024px) {
+  .main-wrapper {
+    padding: 15px;
+  }
+  .converter-card {
+    gap: 15px;
+  }
+}
+
+/* মোবাইল ও ছোট ট্যাবলেট স্ক্রিন (৭৬৮ পিক্সেল বা তার নিচে) */
+@media screen and (max-width: 768px) {
+  /* ন্যাভিগেশন বার স্ক্রোলযোগ্য বা স্ট্যাক করা */
+  .navbar {
+    padding: 10px 15px;
+  }
+  .nav-container {
+    flex-direction: column;
+    gap: 10px;
+    align-items: flex-start;
+  }
+  .nav-links {
+    width: 100%;
+    overflow-x: auto;
+    white-space: nowrap;
+    display: flex;
+    gap: 12px;
+    padding-bottom: 5px;
+    -webkit-overflow-scrolling: touch;
+  }
+  .nav-links::-webkit-scrollbar {
+    display: none;
+  }
+
+  /* হিরো টেক্সট সাইজ ছোট করা */
+  .hero-section h1 {
+    font-size: 24px;
+    line-height: 1.3;
+  }
+  .hero-section p {
+    font-size: 13px;
+  }
+
+  /* পাশাপাশি দুই প্যানেলের বদলে ওপর-নিচ (Single Column) সাজানো */
+  .converter-card {
+    display: flex;
+    flex-direction: column;
+    gap: 20px;
+  }
+  .panel {
+    width: 100%;
+    min-width: 100%;
+  }
+
+  /* ড্রপজোন প্যাডিং মোবাইলের জন্য অপ্টিমাইজ করা */
+  .dropzone {
+    padding: 25px 15px;
+    min-height: 180px;
+  }
+  .dropzone-title {
+    font-size: 14px;
+  }
+  .dropzone-sub {
+    font-size: 12px;
+  }
+
+  /* টুলবার ও ফিল্টার বাটনগুলো ফ্লেক্সিবল রাখা */
+  .filter-toolbar, .bg-options-toolbar {
+    flex-wrap: wrap;
+    gap: 6px;
+    justify-content: center;
+  }
+  .filter-btn, .small-upload-btn {
+    flex: 1 1 auto;
+    font-size: 12px;
+    padding: 6px 10px;
+    text-align: center;
+  }
+
+  /* বাটনগুলো আঙুলে চাপার উপযোগী (Touch-friendly) করা */
+  .btn-primary, .btn-secondary {
+    padding: 12px 16px;
+    font-size: 14px;
+    width: 100%;
+    justify-content: center;
+  }
+  .action-buttons {
+    flex-direction: column;
+    width: 100%;
+    gap: 8px;
+  }
+
+  /* টেক্সট এরিয়া হাইট মোবাইলের জন্য নিয়ন্ত্রণ */
+  #outputText {
+    min-height: 220px;
+    font-size: 14px;
+  }
+
+  /* মোডালগুলো স্ক্রিনে ফিট করা */
+  .modal-card {
+    width: 95% !important;
+    max-height: 90vh;
+    padding: 16px;
+    overflow-y: auto;
+  }
+  .print-controls {
+    flex-direction: column;
+    gap: 10px;
+    align-items: stretch;
+  }
+  .a4-preview-scroll {
+    overflow-x: auto;
+    display: flex;
+    justify-content: flex-start;
+  }
+}
+
+/* অতি ক্ষুদ্র স্ক্রিন (৪৮০ পিক্সেল বা তার নিচে) */
+@media screen and (max-width: 480px) {
+  .hero-section h1 {
+    font-size: 20px;
+  }
+  .brand-name {
+    font-size: 16px;
+  }
+  .auth-card {
+    padding: 24px 16px;
+  }
+}

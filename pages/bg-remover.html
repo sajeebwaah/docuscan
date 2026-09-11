@@ -1,0 +1,182 @@
+<!DOCTYPE html>
+<html lang="bn">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>AI Background Remover - DocuScan Suite</title>
+  
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+  
+  <link rel="stylesheet" href="../style.css">
+  <script src="https://cdn.jsdelivr.net/npm/heic2any@0.0.4/dist/heic2any.min.js"></script>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+</head>
+<body>
+
+  <header class="navbar">
+    <div class="nav-container">
+      <div class="brand">
+        <a href="index.html" class="brand-link">
+          <span class="logo-icon">⚡</span>
+          <span class="brand-name">DocuScan <span class="badge">AI BG Remover</span></span>
+        </a>
+      </div>
+
+      <nav class="nav-links">
+        <a href="/index.html" class="nav-link active">হোম</a>
+        <a href="image-to-text.html" class="nav-link">ছবি থেকে টেক্সট</a>
+        <a href="pdf-to-text.html" class="nav-link">পিডিএফ থেকে টেক্সট (.docx)</a>
+        <a href="bg-remover.html" class="nav-link">ব্যাকগ্রাউন্ড রিমুভার</a>
+        <a href="image-editor.html" class="nav-link">ছবি এডিটর</a>
+      </nav>
+    </div>
+  </header>
+
+  <main class="main-wrapper">
+    <div class="hero-section">
+      <h1>AI Background Remover</h1>
+      <p>১০০% ক্লায়েন্ট-সাইড এআই। কোনো সার্ভার ছাড়া আপনার ব্রাউজারেই নিখুঁতভাবে ছবির ব্যাকগ্রাউন্ড মুছে ট্রান্সপারেন্ট PNG পান।</p>
+    </div>
+
+    <div class="converter-card">
+      <div class="panel left-panel">
+        <div class="panel-header">
+          <h3>Original Image</h3>
+          <span class="file-hint">JPG, PNG, WEBP, HEIC</span>
+        </div>
+
+        <div class="dropzone" id="dropzone">
+          <input type="file" id="fileInput" accept="image/*,.heic,.heif" class="file-input">
+          <div class="dropzone-content" id="dropzoneContent">
+            <div class="upload-icon">
+              <svg width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+                <polyline points="17 8 12 3 7 8"></polyline>
+                <line x1="12" y1="3" x2="12" y2="15"></line>
+              </svg>
+            </div>
+            <p class="dropzone-title">ছবি টেনে আনুন, <span class="browse-link">ব্রাউজ করুন</span> বা <strong>Ctrl + V</strong> চাপুন</p>
+            <p class="dropzone-sub">মানুষ, পণ্য বা যেকোনো অবজেক্টের ছবি</p>
+          </div>
+
+          <div class="preview-wrapper" id="previewWrapper" style="display: none;">
+            <img id="imagePreview" alt="Original Preview">
+            <button type="button" id="removeFileBtn" class="remove-btn" title="ছবি মুছে ফেলুন">&times;</button>
+          </div>
+        </div>
+
+        <div class="action-bar">
+          <button id="removeBgBtn" class="btn-primary" disabled>
+            <span class="btn-icon">✂️</span>
+            <span class="btn-text">Remove Background</span>
+          </button>
+        </div>
+
+        <div class="progress-box" id="progressBox" style="display: none;">
+          <div class="progress-header">
+            <span id="progressStatus">এআই ইঞ্জিন লোড হচ্ছে...</span>
+            <span id="progressPercent">0%</span>
+          </div>
+          <div class="progress-track"><div class="progress-fill" id="progressFill"></div></div>
+          <p class="progress-sub" id="progressSub">প্রথমবার মডেল ফাইলে কিছুটা সময় লাগতে পারে...</p>
+        </div>
+      </div>
+
+<!-- ডান পাশ: এডিটেড রেজাল্ট ও কালার টুলবার -->
+      <div class="panel right-panel">
+        <div class="panel-header">
+          <div>
+            <h3>Output & Customization</h3>
+            <p class="sub-text">পেছনের রঙ বা ছবি পরিবর্তন করে ডাউনলোড অথবা 4R প্রিন্ট করুন</p>
+          </div>
+          <div class="action-buttons">
+            <button id="downloadPngBtn" class="btn-secondary btn-docx" disabled>
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+                <polyline points="7 10 12 15 17 10"></polyline>
+                <line x1="12" y1="15" x2="12" y2="3"></line>
+              </svg>
+              <span>Download Image</span>
+            </button>
+
+            <!-- 4R সাইজ প্রিন্ট বাটন -->
+            <button id="open4RModalBtn" class="btn-secondary" disabled>
+              🖨️ <span>4R Print Sheet</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- কাস্টম ব্যাকগ্রাউন্ড কালার ও ইমেজ টুলবার -->
+        <div class="bg-options-toolbar" id="bgOptionsToolbar" style="display: none;">
+          <span class="tool-title">ব্যাকগ্রাউন্ড:</span>
+          <button type="button" class="bg-color-btn active" data-bg="transparent" title="স্বচ্ছ (Transparent)">🏁</button>
+          <button type="button" class="bg-color-btn" data-bg="#ffffff" style="background: #ffffff;" title="সাদা (White)"></button>
+          <button type="button" class="bg-color-btn" data-bg="#0066cc" style="background: #0066cc;" title="পাসপোর্ট ব্লু (Blue)"></button>
+          <button type="button" class="bg-color-btn" data-bg="#009933" style="background: #009933;" title="সবুজ (Green)"></button>
+          <button type="button" class="bg-color-btn" data-bg="#cc0000" style="background: #cc0000;" title="লাল (Red)"></button>
+          <input type="color" id="customColorPicker" title="যেকোনো কাস্টম রঙ নির্বাচন করুন">
+
+          <!-- কাস্টম ব্যাকগ্রাউন্ড ইমেজ আপলোড -->
+          <label class="btn-secondary small-upload-btn" title="কম্পিউটার থেকে ছবি আপলোড করুন">
+            🖼️ ইমেজ যোগ করুন
+            <input type="file" id="customBgFileInput" accept="image/*" style="display: none;">
+          </label>
+        </div>
+
+        <!-- প্রিভিউ কনটেইনার -->
+        <div class="transparent-preview-box" id="resultContainer">
+          <canvas id="outputCanvas" style="display: none; max-width: 100%; max-height: 380px; object-fit: contain;"></canvas>
+          <div class="placeholder-text" id="placeholderText">
+            <p>ছবি আপলোড করে "Remove Background" বাটনে চাপলে এখানে ফলাফল দেখতে পাবেন</p>
+          </div>
+        </div>
+      </div>
+    </div>
+  </main>
+</main> <!-- এই ট্যাগের ঠিক নিচে বসাবেন -->
+
+  <!-- 4R প্রিন্ট শীট মোডাল (4 x 6 ইঞ্চি) -->
+  <div class="modal-overlay" id="print4RModal" style="display: none;">
+    <div class="modal-card">
+      <div class="modal-header">
+        <div>
+          <h3>4R Photo Print Sheet (4" x 6")</h3>
+          <p class="sub-text">পাসপোর্ট ও সাধারণ ছবির জন্য জনপ্রিয় 4R (102 x 152 মিমি) ফটো পেপার লেআউট</p>
+        </div>
+        <button type="button" class="close-modal-btn" id="close4RModalBtn">&times;</button>
+      </div>
+
+      <div class="print-controls">
+        <div class="control-field">
+          <label for="photoLayoutSelect">লেআউট মোড:</label>
+          <select id="photoLayoutSelect" style="padding: 6px 10px; border-radius: 4px; border: 1px solid var(--border-color);">
+            <option value="single">১টি ফুল 4R সাইজ (4"x6" পোর্ট্রেট)</option>
+            <option value="passport">৪টি পাসপোর্ট সাইজ কপি (2x2 গ্রিড)</option>
+            <option value="passport_eight">৮টি পাসপোর্ট সাইজ কপি (4x2 গ্রিড)</option>
+          </select>
+        </div>
+        <div class="control-actions">
+          <button type="button" id="print4RNowBtn" class="btn-primary" style="width: auto; padding: 8px 18px;">
+            🖨️ প্রিন্ট করুন (Print / Save PDF)
+          </button>
+        </div>
+      </div>
+
+      <div class="a4-preview-scroll">
+        <div class="sheet-4r" id="sheet4RArea">
+          <!-- জাভাস্ক্রিপ্ট দিয়ে এখানে ছবিগুলো রেন্ডার হবে -->
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- এর ঠিক পরেই থাকবে স্ক্রিপ্ট ট্যাগ -->
+  <script type="module" src="bg-script.js"></script>
+</body>
+</html>
+  <!-- ES Module হিসেবে স্ক্রিপ্ট লোড করা হলো -->
+  <script type="module" src="../js/bg-script.js"></script>
+</body>
+</html>

@@ -1,0 +1,531 @@
+<!DOCTYPE html>
+<html lang="bn">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>Advanced Image Studio - DocuScan Suite</title>
+  
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="../style.css">
+
+  <style>
+    .editor-grid {
+      display: grid;
+      grid-template-columns: 410px 1fr;
+      gap: 25px;
+      margin-top: 20px;
+      align-items: start;
+    }
+
+    .control-card {
+      background: var(--card-bg, #fff);
+      border: 1px solid var(--border-color, #e2e8f0);
+      border-radius: var(--radius-lg, 12px);
+      padding: 20px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+      max-height: calc(100vh - 100px);
+      overflow-y: auto;
+    }
+
+    .form-group {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .form-group label {
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--text-dark, #0f172a);
+    }
+
+    .slider-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .slider-row input[type="range"] {
+      flex: 1;
+      cursor: pointer;
+    }
+
+    .slider-row span {
+      font-size: 12px;
+      font-weight: 600;
+      width: 45px;
+      text-align: right;
+    }
+
+    .btn-group-row {
+      display: flex;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+
+    .btn-group-row button {
+      flex: 1;
+      padding: 6px 10px;
+      font-size: 12px;
+      cursor: pointer;
+      border: 1px solid #cbd5e1;
+      border-radius: 6px;
+      background: #fff;
+      white-space: nowrap;
+    }
+
+    .btn-group-row button.active {
+      background: #0284c7;
+      color: #fff;
+      border-color: #0284c7;
+    }
+
+    .progress-box {
+      display: none;
+      background: #f1f5f9;
+      border: 1px solid #cbd5e1;
+      border-radius: 8px;
+      padding: 10px;
+      margin-top: 8px;
+    }
+    .progress-header {
+      display: flex;
+      justify-content: space-between;
+      font-size: 12px;
+      font-weight: 600;
+      color: #334155;
+      margin-bottom: 6px;
+    }
+    .progress-bar-bg {
+      background: #e2e8f0;
+      border-radius: 4px;
+      height: 6px;
+      overflow: hidden;
+    }
+    .progress-bar-fill {
+      background: #3b82f6;
+      height: 100%;
+      width: 0%;
+      transition: width 0.2s ease;
+    }
+    .progress-sub {
+      font-size: 11px;
+      color: #64748b;
+      margin-top: 4px;
+    }
+
+    .preview-wrapper {
+      background: #090d16;
+      border-radius: var(--radius-lg, 12px);
+      padding: 20px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      position: sticky;
+      top: 85px;
+      min-height: 550px;
+      box-sizing: border-box;
+      overflow: hidden;
+    }
+
+    .canvas-container {
+      background-image: linear-gradient(45deg, #1e293b 25%, transparent 25%), 
+                        linear-gradient(-45deg, #1e293b 25%, transparent 25%), 
+                        linear-gradient(45deg, transparent 75%, #1e293b 75%), 
+                        linear-gradient(-45deg, transparent 75%, #1e293b 75%);
+      background-size: 20px 20px;
+      background-position: 0 0, 0 10px, 10px -10px, -10px 0px;
+      background-color: #0f172a;
+      border-radius: 8px;
+      box-shadow: 0 20px 40px rgba(0, 0, 0, 0.7);
+      max-width: 100%;
+      max-height: 70vh;
+      overflow: hidden;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    #editorCanvas {
+      display: block;
+      cursor: grab;
+      touch-action: none;
+      transform-origin: center center;
+      max-width: 100%;
+      max-height: 65vh;
+      width: auto;
+      height: auto;
+      object-fit: contain;
+    }
+
+      .modal-overlay {
+      display: none; /* মোডাল বন্ধ থাকলে এটি পেজে দেখা যাবে না */
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.75);
+      z-index: 9999;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+    }
+    .modal-content {
+      background: #fff;
+      border-radius: 12px;
+      max-width: 860px;
+      width: 100%;
+      max-height: 92vh;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+    }
+    .modal-header {
+      padding: 14px 20px;
+      border-bottom: 1px solid #e2e8f0;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+    .modal-body {
+      padding: 20px;
+      overflow-y: auto;
+      background: #f8fafc;
+    }
+
+    /* এই অংশটুকু খুঁজে আপডেট করুন */
+.a4-print-sheet {
+  width: 210mm;
+  min-height: 297mm;
+  margin: 0 auto;
+  background: #ffffff;
+  padding: 10mm;
+  box-sizing: border-box;
+  box-shadow: 0 4px 15px rgba(0,0,0,0.1);
+  display: flex;
+  flex-direction: column;
+  gap: 5mm;
+}
+    .a4-row-5 {
+      display: grid;
+      grid-template-columns: repeat(5, 1fr);
+      gap: 3mm; /* a4-row-6 এর জায়গায় a4-row-5 */
+      width: 100%;
+    }
+    .a4-photo-box {
+      width: 100%;
+      aspect-ratio: 40 / 50;
+      border: 1px dashed #cbd5e1;
+      overflow: hidden;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background: #fff;
+    }
+    .a4-photo-box img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+    }
+
+   @media print {
+  body * {
+    visibility: hidden;
+  }
+}
+
+    @media (max-width: 900px) {
+      .editor-grid {
+        display: flex;
+        flex-direction: column;
+      }
+      .preview-wrapper {
+        order: 1;
+        position: static;
+        min-height: 380px;
+      }
+      .control-card {
+        order: 2;
+        max-height: none;
+      }
+    }
+  </style>
+</head>
+<body>
+
+  <header class="navbar no-print">
+    <div class="nav-container">
+      <div class="brand">
+        <a href="../index.html" class="brand-link">
+          <span class="logo-icon">⚡</span>
+          <span class="brand-name">DocuScan <span class="badge">Image Studio</span></span>
+        </a>
+      </div>
+      <nav class="nav-links">
+        <a href="../index.html" class="nav-link">হোম</a>
+        <a href="news-card.html" class="nav-link">নিউজ কার্ড</a>
+      </nav>
+    </div>
+  </header>
+
+  <main class="main-wrapper">
+    <div class="editor-grid">
+      
+      <!-- কন্ট্রোল প্যানেল -->
+      <div class="control-card no-print">
+        <h3>ইমেজ এডিটর ও স্টুডিও</h3>
+
+        <!-- ছবি আপলোড ও লাইভ ক্যামেরা সেকশন -->
+        <div class="form-group">
+          <label style="font-weight: 600; font-size: 13px; display: block; margin-bottom: 6px;">ছবি আপলোড করুন:</label>
+          <div style="display: flex; gap: 8px; align-items: center;">
+            <input type="file" id="imageInput" accept="image/*" style="flex: 1; padding: 6px; border: 1px solid #cbd5e1; border-radius: 6px; font-size: 12px;">
+            <button type="button" id="openCameraBtn" title="ক্যামেরা চালু করুন" style="padding: 7px 12px; background: #0f172a; color: #fff; border: none; border-radius: 6px; font-size: 16px; cursor: pointer; display: flex; align-items: center; justify-content: center;">
+              📷
+            </button>
+          </div>
+        </div>
+
+        <!-- AI ব্যাকগ্রাউন্ড রিমুভার -->
+        <div class="form-group" style="background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 8px; padding: 10px;">
+          <label>AI ব্যাকগ্রাউন্ড রিমুভার (RMBG-1.4):</label>
+          <div style="display: flex; gap: 8px;">
+            <button type="button" id="removeBgBtn" class="btn-primary" style="flex: 1; padding: 8px; font-size: 12px; cursor: pointer;">
+              ✂️ ব্যাকগ্রাউন্ড রিমুভ
+            </button>
+            <button type="button" id="restoreBgBtn" style="padding: 8px 12px; font-size: 12px; cursor: pointer; border: 1px solid #cbd5e1; background: #fff; border-radius: 6px; display: none;">
+              🔄 রিস্টোর
+            </button>
+          </div>
+
+          <div id="progressBox" class="progress-box">
+            <div class="progress-header">
+              <span id="progressStatus">প্রস্তুত হচ্ছে...</span>
+              <span id="progressPercent">0%</span>
+            </div>
+            <div class="progress-bar-bg">
+              <div id="progressFill" class="progress-bar-fill"></div>
+            </div>
+            <div id="progressSub" class="progress-sub"></div>
+          </div>
+        </div>
+
+        <!-- ব্যাকগ্রাউন্ড কাস্টমাইজেশন টুলবার -->
+        <div id="bgOptionsToolbar" class="form-group" style="display: none; background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 8px; padding: 10px;">
+          <label style="font-weight: 600; margin-bottom: 6px;">পেছনের ব্যাকগ্রাউন্ড পরিবর্তন:</label>
+          
+          <div style="display: flex; gap: 6px; align-items: center; flex-wrap: wrap; margin-bottom: 8px;">
+            <button type="button" class="bg-color-btn active" data-bg="transparent" style="padding: 5px 10px; font-size: 11px; border: 1px solid #cbd5e1; border-radius: 4px; background: #fff; cursor: pointer;">স্বচ্ছ (PNG)</button>
+            <button type="button" class="bg-color-btn" data-bg="#ffffff" style="width: 26px; height: 26px; border-radius: 4px; border: 1px solid #cbd5e1; background: #ffffff; cursor: pointer;" title="সাদা"></button>
+            <button type="button" class="bg-color-btn" data-bg="#3b82f6" style="width: 26px; height: 26px; border-radius: 4px; border: 1px solid #cbd5e1; background: #3b82f6; cursor: pointer;" title="পাসপোর্ট ব্লু"></button>
+            <button type="button" class="bg-color-btn" data-bg="#ef4444" style="width: 26px; height: 26px; border-radius: 4px; border: 1px solid #cbd5e1; background: #ef4444; cursor: pointer;" title="লাল"></button>
+            <button type="button" class="bg-color-btn" data-bg="#10b981" style="width: 26px; height: 26px; border-radius: 4px; border: 1px solid #cbd5e1; background: #10b981; cursor: pointer;" title="সবুজ"></button>
+            <button type="button" class="bg-color-btn" data-bg="#0f172a" style="width: 26px; height: 26px; border-radius: 4px; border: 1px solid #cbd5e1; background: #0f172a; cursor: pointer;" title="ডার্ক"></button>
+            
+            <input type="color" id="customColorPicker" value="#3b82f6" style="width: 30px; height: 28px; padding: 0; border: none; cursor: pointer; border-radius: 4px;" title="কাস্টম কালার বেছে নিন">
+          </div>
+
+          <div style="display: flex; flex-direction: column; gap: 4px;">
+            <span style="font-size: 11px; color: #64748b;">অথবা নিজের ব্যাকগ্রাউন্ড ছবি দিন:</span>
+            <input type="file" id="customBgFileInput" accept="image/*" style="font-size: 11px;">
+          </div>
+        </div>
+
+        <!-- রোটেশন কন্ট্রোল -->
+        <div class="form-group" style="background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 8px; padding: 10px;">
+          <div style="display: flex; justify-content: space-between; align-items: center;">
+            <label style="margin-bottom: 0;">ছবি ঘোরানো (Rotate):</label>
+            <button type="button" id="resetRotateBtn" style="padding: 2px 8px; font-size: 11px; cursor: pointer; border: 1px solid #cbd5e1; background: #fff; border-radius: 4px;">রিসেট</button>
+          </div>
+          <div class="btn-group-row" style="margin-top: 6px;">
+            <button type="button" id="rotateLeft90Btn">↺ -৯০°</button>
+            <button type="button" id="rotateRight90Btn">↻ +৯০°</button>
+            <button type="button" id="flipHBtn">↔ ফ্লিপ</button>
+          </div>
+          <div class="slider-row" style="margin-top: 8px;">
+            <span style="font-size: 11px; width: 60px;">অ্যাঙ্গেল:</span>
+            <input type="range" id="rotateAngleRange" min="-180" max="180" value="0">
+            <span id="rotateAngleVal">0°</span>
+          </div>
+        </div>
+
+        <!-- ক্রপ টুল -->
+        <div class="form-group" style="background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 8px; padding: 10px;">
+          <label>ক্রপ টুল (Crop Presets):</label>
+          <div class="btn-group-row" style="margin-bottom: 8px;">
+            <button type="button" id="cropCustomBtn" class="crop-preset-btn">কাস্টম</button>
+            <button type="button" id="cropPassportBtn" class="crop-preset-btn">পাসপোর্ট (4:5)</button>
+            <button type="button" id="cropSquareBtn" class="crop-preset-btn">১:১ স্কয়ার</button>
+          </div>
+          <div id="cropActionRow" style="display: none; gap: 8px;">
+            <button type="button" id="applyCropBtn" class="btn-primary" style="flex: 1; padding: 6px; font-size: 12px; cursor: pointer;">ক্রপ নিশ্চিত করুন</button>
+            <button type="button" id="cancelCropBtn" style="padding: 6px 12px; font-size: 12px; cursor: pointer; border: 1px solid #cbd5e1; background: #fff; border-radius: 6px;">বাতিল</button>
+          </div>
+          <span id="cropHint" style="font-size: 11px; color: #64748b; display: none;">মাউস দিয়ে ড্র্যাগ করে পছন্দের অংশ নির্ধারণ ও সরাতে পারেন।</span>
+        </div>
+
+        <!-- টোন ও শার্পনেস -->
+        <div class="form-group">
+          <label>টোন ও শার্পনেস:</label>
+          <div class="slider-row">
+            <span style="font-size: 12px; width: 65px;">কনট্রাস্ট:</span>
+            <input type="range" id="contrastRange" min="50" max="200" value="100">
+            <span id="contrastVal">100%</span>
+          </div>
+          <div class="slider-row" style="margin-top: 4px;">
+            <span style="font-size: 12px; width: 65px;">শার্পনেস:</span>
+            <input type="range" id="sharpnessRange" min="0" max="100" value="0">
+            <span id="sharpnessVal">0%</span>
+          </div>
+        </div>
+
+        <!-- RGB কালার ব্যালান্স -->
+        <div class="form-group" style="background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 8px; padding: 10px;">
+          <label style="margin-bottom: 4px;">RGB কালার ব্যালান্স:</label>
+          <div class="slider-row">
+            <span style="color: #ef4444; font-size: 12px; width: 50px;">Red:</span>
+            <input type="range" id="redRange" min="-100" max="100" value="0">
+            <span id="redVal">0</span>
+          </div>
+          <div class="slider-row" style="margin-top: 4px;">
+            <span style="color: #22c55e; font-size: 12px; width: 50px;">Green:</span>
+            <input type="range" id="greenRange" min="-100" max="100" value="0">
+            <span id="greenVal">0</span>
+          </div>
+          <div class="slider-row" style="margin-top: 4px;">
+            <span style="color: #3b82f6; font-size: 12px; width: 50px;">Blue:</span>
+            <input type="range" id="blueRange" min="-100" max="100" value="0">
+            <span id="blueVal">0</span>
+          </div>
+        </div>
+
+        <!-- জুম কন্ট্রোল -->
+        <div class="form-group">
+          <div class="slider-row">
+            <label style="font-size: 13px; width: 50px;">জুম:</label>
+            <input type="range" id="zoomRange" min="20" max="500" step="5" value="100">
+            <span id="zoomVal">100%</span>
+            <button type="button" id="resetZoomBtn" style="padding: 4px 8px; font-size: 11px; cursor: pointer; border-radius: 4px; border: 1px solid #cbd5e1; background: #fff;">১০০%</button>
+          </div>
+        </div>
+
+<!-- ওয়াটারমার্ক সেকশন ফিক্স -->
+        <div class="form-group">
+          <label style="font-weight: 600; font-size: 13px; display: block; margin-bottom: 6px;">ওয়াটারমার্ক ওভারলে (ড্র্যাগেবল):</label>
+          <input type="file" id="wmOverlayInput" accept="image/*" style="width: 100%; box-sizing: border-box; padding: 5px; border: 1px solid #cbd5e1; border-radius: 6px; font-size: 12px; margin-bottom: 8px;">
+          
+          <!-- স্কেল স্লাইডার (এক লাইনে) -->
+          <div style="display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 6px;">
+            <span style="font-size: 12px; min-width: 45px;">স্কেল:</span>
+            <input type="range" id="wmScaleRange" min="0.2" max="3" step="0.1" value="1.0" style="flex: 1;">
+            <span id="wmScaleVal" style="font-size: 12px; min-width: 35px; text-align: right;">1.0x</span>
+          </div>
+
+          <!-- অপাসিটি স্লাইডার (নিচের লাইনে) -->
+          <div style="display: flex; align-items: center; justify-content: space-between; gap: 8px;">
+            <span style="font-size: 12px; min-width: 45px;">অপাসিটি:</span>
+            <input type="range" id="wmOpacityRange" min="0.05" max="1" step="0.05" value="0.3" style="flex: 1;">
+            <span id="wmOpacityVal" style="font-size: 12px; min-width: 35px; text-align: right;">30%</span>
+          </div>
+        </div>
+
+        <!-- প্রিন্ট বাটন দুটি (ফ্লেক্স র‍্যাপ ও সাইজ ফিক্স) -->
+        <div class="form-group" style="border-top: 1px solid #e2e8f0; padding-top: 10px;">
+          <div style="display: flex; gap: 8px; width: 100%; box-sizing: border-box;">
+            <button type="button" id="openA4ModalBtn" style="flex: 1; min-width: 0; padding: 9px 6px; background: #0f172a; color: #fff; border: none; border-radius: 6px; font-weight: 600; font-size: 11px; cursor: pointer; text-align: center; white-space: normal; line-height: 1.2;">
+              🖨️ A4 শিট (৫টি/লাইন)
+            </button>
+            <button type="button" id="open4RModalBtn" style="flex: 1; min-width: 0; padding: 9px 6px; background: #2563eb; color: #fff; border: none; border-radius: 6px; font-weight: 600; font-size: 11px; cursor: pointer; text-align: center; white-space: normal; line-height: 1.2;">
+              🖼️ 4R সাইজ প্রিন্ট
+            </button>
+          </div>
+        </div>
+
+        <!-- সাধারণ ডাউনলোড বাটন -->
+        <button id="downloadEditedBtn" class="btn-primary" style="margin-top: 4px;">
+          💾 এডিটেড ছবি ডাউনলোড (PNG)
+        </button>
+      </div>
+
+      <!-- প্রিভিউ এরিয়া -->
+      <div class="preview-wrapper no-print">
+        <div class="canvas-container">
+          <canvas id="editorCanvas"></canvas>
+        </div>
+        <p style="color: #94a3b8; font-size: 12px; margin-top: 12px; text-align: center;">
+          💡 মাউস ড্র্যাগ করে ওয়াটারমার্ক বা ক্রপ বক্স সহজে মুভ করতে পারেন
+        </p>
+      </div>
+
+    </div>
+  </main>
+
+  <!-- A4 প্রিন্ট শিট মোডাল হেডার -->
+  <div id="a4PrintModal" class="modal-overlay">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h4 style="margin: 0;">A4 পাসপোর্ট প্রিন্ট লেআউট (প্রতি লাইনে ৫টি)</h4>
+        <button type="button" id="closeA4ModalBtn" style="border: none; background: transparent; font-size: 20px; cursor: pointer;">&times;</button>
+      </div>
+      <div class="modal-body">
+        <div class="no-print" style="display: flex; gap: 15px; align-items: center; justify-content: center; margin-bottom: 15px; background: #fff; padding: 10px; border-radius: 8px;">
+          <label style="font-weight: 600; font-size: 13px;">কয়টি লাইন প্রিন্ট করতে চান?</label>
+          <input type="number" id="a4RowCountInput" min="1" max="8" value="2" style="width: 60px; padding: 6px; border: 1px solid #cbd5e1; border-radius: 4px; text-align: center;">
+          <span id="totalPhotosCount" style="font-size: 12px; color: #64748b;">(মোট ১০টি ছবি)</span>
+          <button type="button" id="printNowBtn" class="btn-primary" style="padding: 8px 18px; font-size: 13px;">🖨️ সরাসরি প্রিন্ট / PDF</button>
+        </div>
+
+        <div id="a4PrintSheet" class="a4-print-sheet"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 4R প্রিন্ট শিট মোডাল -->
+  <div id="print4RModal" class="modal-overlay">
+    <div class="modal-content" style="max-width: 650px;">
+      <div class="modal-header">
+        <h4 style="margin: 0;">4R ফটো প্রিন্ট লেআউট (A4 শিট কম্প্যাটিবল)</h4>
+        <button type="button" id="close4RModalBtn" style="border: none; background: transparent; font-size: 20px; cursor: pointer;">&times;</button>
+      </div>
+      <div class="modal-body">
+        <div class="no-print" style="display: flex; gap: 12px; align-items: center; justify-content: center; margin-bottom: 15px; background: #fff; padding: 10px; border-radius: 8px;">
+          <label style="font-weight: 600; font-size: 13px;">লেআউট নির্বাচন করুন:</label>
+          <select id="photoLayoutSelect" style="padding: 6px 10px; border: 1px solid #cbd5e1; border-radius: 4px;">
+            <option value="single" selected>১টি 4R ছবি (Single 4R)</option>
+            <option value="double">২টি 4R ছবি (A4 পেজে সর্বোচ্চ ২টি)</option>
+            <!--<option value="passport">১টি 4R-এ ৪টি পাসপোর্ট ছবি (4-in-1)</option>-->
+          </select>
+          <button type="button" id="print4RNowBtn" class="btn-primary" style="padding: 8px 18px; font-size: 13px;">🖨️ প্রিন্ট করুন</button>
+        </div>
+
+        <div id="sheet4RArea" style="width: 152mm; min-height: 102mm; margin: 0 auto; background: #fff; padding: 5mm; box-sizing: border-box; box-shadow: 0 4px 15px rgba(0,0,0,0.1);"></div>
+      </div>
+    </div>
+  </div>
+<!-- লাইভ ক্যামেরা মোডাল -->
+  <div id="cameraModal" class="modal-overlay">
+    <div class="modal-content" style="max-width: 500px; text-align: center;">
+      <div class="modal-header">
+        <h4 style="margin: 0;">লাইভ ক্যামেরা ফটো ক্যাপচার</h4>
+        <button type="button" id="closeCameraModalBtn" style="border: none; background: transparent; font-size: 20px; cursor: pointer;">&times;</button>
+      </div>
+      <div class="modal-body" style="display: flex; flex-direction: column; align-items: center; gap: 12px; padding: 15px;">
+        <div style="position: relative; width: 100%; max-width: 440px; aspect-ratio: 4/3; background: #000; border-radius: 8px; overflow: hidden; display: flex; align-items: center; justify-content: center;">
+          <video id="cameraVideo" autoplay playsinline style="width: 100%; height: 100%; object-fit: cover; transform: scaleX(-1);"></video>
+        </div>
+        <div style="display: flex; gap: 10px; width: 100%; justify-content: center;">
+          <button type="button" id="capturePhotoBtn" class="btn-primary" style="padding: 9px 20px; font-size: 14px; display: flex; align-items: center; gap: 6px;">
+            📸 ছবি তুলুন
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+       
+
+  <script type="module" src="../js/editor-script.js"></script>
+</body>
+</html>

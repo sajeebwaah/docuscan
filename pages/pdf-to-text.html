@@ -1,0 +1,248 @@
+<!DOCTYPE html>
+<html lang="bn">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>PDF to Text & DOCX - DocuScan OCR</title>
+  
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+  
+  <link rel="stylesheet" href="../style.css">
+
+  <!-- PDF.js লাইব্রেরি (পিডিএফ রেন্ডার করার জন্য) -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+  <!-- docx লাইব্রেরি (সরাসরি .docx ফাইল তৈরির জন্য) -->
+  <script src="https://cdn.jsdelivr.net/npm/docx@8.5.0/build/index.umd.js"></script>
+  <!-- Tesseract.js OCR লাইব্রেরি -->
+  <script src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js"></script>
+</head>
+<body>
+
+  <!-- টপ ন্যাভবার -->
+  <header class="navbar">
+    <div class="nav-container">
+      <div class="brand">
+        <a href="index.html" class="brand-link">
+          <span class="logo-icon">⚡</span>
+          <span class="brand-name">DocuScan <span class="badge">PDF OCR</span></span>
+        </a>
+      </div>
+
+      <nav class="nav-links">
+        <a href="../index.html" class="brand-link"> হোম</a>
+        <a href="image-to-text.html" class="nav-link">ছবি থেকে টেক্সট</a>
+        <a href="pdf-to-text.html" class="nav-link">পিডিএফ থেকে টেক্সট (.docx)</a>
+        <a href="bg-remover.html" class="nav-link">ব্যাকগ্রাউন্ড রিমুভার</a>
+        <a href="image-editor.html" class="nav-link">ছবি এডিটর</a>
+      </nav>
+
+      <div class="lang-selector-nav">
+        <label for="langSelect">ভাষা:</label>
+        <select id="langSelect">
+          <optgroup label="জনপ্রিয় ও কম্বিনেশন">
+            <option value="eng+ben" selected>অটোমেটিক (বাংলা + English)</option>
+            <option value="eng+ben+ara">বাংলা + English + العربية</option>
+            <option value="eng">English (ইংরেজি)</option>
+            <option value="ben">বাংলা (Bengali)</option>
+            <option value="ara">العربية (Arabic)</option>
+          </optgroup>
+
+          <optgroup label="দক্ষিণ এশিয়া (South Asia)">
+            <option value="hin">हिन्दी (Hindi)</option>
+            <option value="urd">اردو (Urdu)</option>
+            <option value="tam">தமிழ் (Tamil)</option>
+            <option value="tel">తెలుగు (Telugu)</option>
+            <option value="mal">മലയാളം (Malayalam)</option>
+            <option value="kan">ಕನ್ನಡ (Kannada)</option>
+            <option value="guj">ગુજરાતી (Gujarati)</option>
+            <option value="mar">मराठी (Marathi)</option>
+            <option value="pan">ਪੰਜਾਬੀ (Punjabi)</option>
+            <option value="nep">नेपाली (Nepali)</option>
+            <option value="asm">অসমীয়া (Assamese)</option>
+            <option value="sin">සිංහල (Sinhala)</option>
+          </optgroup>
+
+          <optgroup label="মধ্যপ্রাচ্য ও সেমিটিক">
+            <option value="fas">فارسی (Persian / Farsi)</option>
+            <option value="heb">עברית (Hebrew)</option>
+            <option value="pus">پښتو (Pashto)</option>
+            <option value="tur">Türkçe (Turkish)</option>
+            <option value="aze">Azərbaycan (Azerbaijani)</option>
+            <option value="kur">Kurdî (Kurdish)</option>
+          </optgroup>
+
+          <optgroup label="পূর্ব ও দক্ষিণ-পূর্ব এশিয়া">
+            <option value="chi_sim">简体中文 (Chinese Simplified)</option>
+            <option value="chi_tra">繁體中文 (Chinese Traditional)</option>
+            <option value="jpn">日本語 (Japanese)</option>
+            <option value="kor">한국어 (Korean)</option>
+            <option value="tha">ไทย (Thai)</option>
+            <option value="vie">Tiếng Việt (Vietnamese)</option>
+            <option value="ind">Bahasa Indonesia (Indonesian)</option>
+            <option value="msa">Bahasa Melayu (Malay)</option>
+            <option value="fil">Filipino (Tagalog)</option>
+            <option value="mya">မြန်မာ (Burmese)</option>
+            <option value="khm">ភាសាខ្មែរ (Khmer)</option>
+          </optgroup>
+
+          <optgroup label="ইউরোপ">
+            <option value="spa">Español (Spanish)</option>
+            <option value="fra">Français (French)</option>
+            <option value="deu">Deutsch (German)</option>
+            <option value="rus">Русский (Russian)</option>
+            <option value="por">Português (Portuguese)</option>
+            <option value="ita">Italiano (Italian)</option>
+            <option value="nld">Nederlands (Dutch)</option>
+            <option value="pol">Polski (Polish)</option>
+            <option value="ukr">Українська (Ukrainian)</option>
+            <option value="ell">Ελληνικά (Greek)</option>
+            <option value="swe">Svenska (Swedish)</option>
+            <option value="nor">Norsk (Norwegian)</option>
+            <option value="dan">Dansk (Danish)</option>
+            <option value="fin">Suomi (Finnish)</option>
+            <option value="ces">Čeština (Czech)</option>
+            <option value="ron">Română (Romanian)</option>
+            <option value="hun">Magyar (Hungarian)</option>
+          </optgroup>
+
+          <optgroup label="আফ্রিকা ও অন্যান্য">
+            <option value="swa">Kiswahili (Swahili)</option>
+            <option value="afr">Afrikaans</option>
+            <option value="amh">አማርኛ (Amharic)</option>
+            <option value="lat">Latin</option>
+            <option value="epo">Esperanto</option>
+          </optgroup>
+        </select>
+      </div>
+    </div>
+  </header>
+
+  <!-- মূল কন্টেইনার -->
+  <main class="main-wrapper">
+    <div class="hero-section">
+      <h1>Scanned PDF to Text & Word Converter</h1>
+      <p>স্ক্যান করা বা প্রিন্ট করা PDF ফাইল আপলোড করে এক ক্লিকে সব পাতার টেক্সট বের করুন এবং .docx ফাইলে সেভ করুন</p>
+    </div>
+
+    <div class="converter-card">
+      <!-- বাম পাশ: আপলোড প্যানেল -->
+      <div class="panel left-panel">
+        <div class="panel-header">
+          <h3>Upload Scanned PDF</h3>
+          <span class="file-hint">PDF Document</span>
+        </div>
+
+        <div class="dropzone" id="dropzone" tabindex="0">
+          <input type="file" id="pdfFileInput" accept="application/pdf" class="file-input">
+          <div class="dropzone-content" id="dropzoneContent">
+            <div class="upload-icon">
+              <svg width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path>
+                <polyline points="14 2 14 8 20 8"></polyline>
+                <line x1="16" y1="13" x2="8" y2="13"></line>
+                <line x1="16" y1="17" x2="8" y2="17"></line>
+                <polyline points="10 9 9 9 8 9"></polyline>
+              </svg>
+            </div>
+            <p class="dropzone-title">PDF ফাইল টেনে আনুন অথবা <span class="browse-link">ব্রাউজ করুন</span></p>
+            <p class="dropzone-sub">একাধিক পাতার স্ক্যান করা PDF ফাইল সমর্থিত</p>
+          </div>
+
+          <!-- পিডিএফ ফাইলের তথ্য কার্ড -->
+          <div class="pdf-info-card" id="pdfInfoCard" style="display: none;">
+            <div class="pdf-icon">📄</div>
+            <div class="pdf-details">
+              <h4 id="pdfFileName">document.pdf</h4>
+              <p><span id="pdfTotalPages">০</span> টি পৃষ্ঠা | <span id="pdfFileSize">0 MB</span></p>
+            </div>
+            <button type="button" id="removePdfBtn" class="remove-btn" title="পিডিএফ পরিবর্তন করুন">&times;</button>
+          </div>
+        </div>
+
+        <div class="action-bar">
+          <button id="convertPdfBtn" class="btn-primary" disabled>
+            <span class="btn-icon">⚡</span>
+            <span class="btn-text">সব পৃষ্ঠা OCR করুন</span>
+          </button>
+        </div>
+
+        <div class="progress-box" id="progressBox" style="display: none;">
+          <div class="progress-header">
+            <span id="progressStatus">প্রসেসিং শুরু হচ্ছে...</span>
+            <span id="progressPercent">0%</span>
+          </div>
+          <div class="progress-track">
+            <div class="progress-fill" id="progressFill"></div>
+          </div>
+          <p class="progress-sub" id="progressSub">পৃষ্ঠা প্রস্তুত হচ্ছে...</p>
+        </div>
+      </div>
+
+      <!-- ডান পাশ: এডিটর প্যানেল -->
+      <div class="panel right-panel">
+        <div class="panel-header">
+          <div>
+            <h3>Extracted Text</h3>
+            <p class="sub-text">সব পাতার টেক্সট নিচে ক্রমানুসারে আসবে, সরাসরি এডিট করতে পারবেন</p>
+          </div>
+          <div class="action-buttons">
+            <button id="clearBtn" class="btn-secondary btn-clear" title="সব লেখা মুছে ফেলুন" disabled>
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <polyline points="3 6 5 6 21 6"></polyline>
+                <path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"></path>
+              </svg>
+              <span>Clear</span>
+            </button>
+
+            <!-- Word (.docx) ফাইল ডাউনলোড বাটন -->
+            <button id="downloadDocxBtn" class="btn-secondary btn-docx" title="Microsoft Word (.docx) ফাইল ডাউনলোড করুন" disabled>
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z"></path>
+                <polyline points="22,6 12,13 2,6"></polyline>
+              </svg>
+              <span>Save as .docx</span>
+            </button>
+
+            <button id="formatBtn" class="btn-secondary" title="ওয়ার্ড ফাইলের মতো ক্লিন প্যারাগ্রাফ ফরম্যাট করুন" disabled>
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <line x1="21" y1="10" x2="3" y2="10"></line>
+                <line x1="21" y1="6" x2="3" y2="6"></line>
+                <line x1="21" y1="14" x2="3" y2="14"></line>
+                <line x1="21" y1="18" x2="3" y2="18"></line>
+              </svg>
+              <span>Word Format</span>
+            </button>
+
+            <button id="copyBtn" class="btn-secondary" title="কপি করুন" disabled>
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <rect x="9" y="9" width="13" height="13" rx="2" ry="2"></rect>
+                <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path>
+              </svg>
+              <span>Copy</span>
+            </button>
+
+            <button id="downloadTxtBtn" class="btn-secondary" title="টেক্সট (.txt) ফাইল ডাউনলোড করুন" disabled>
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+                <polyline points="7 10 12 15 17 10"></polyline>
+                <line x1="12" y1="15" x2="12" y2="3"></line>
+              </svg>
+              <span>.txt</span>
+            </button>
+          </div>
+        </div>
+
+        <div class="editor-container">
+          <textarea id="outputText" dir="auto" placeholder="স্ক্যান করা PDF ফাইল আপলোড করে 'সব পৃষ্ঠা OCR করুন' বাটনে ক্লিক করুন..." spellcheck="false"></textarea>
+        </div>
+      </div>
+
+    </div>
+  </main>
+
+  <script src="pdf-script.js"></script>
+</body>
+</html>
