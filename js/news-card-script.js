@@ -1,173 +1,1108 @@
-/**
- * ====================================================================
- * News Card Studio - Core Engine (Vue.js 3 + Canvas + Supabase)
- * ====================================================================
- */
+const { createApp, ref, reactive, computed, onMounted, watch } = Vue;
 
-(function () {
-  'use strict';
+createApp({
+  setup() {
+    const activeTab = ref(null);
 
-  const { createApp, ref, reactive, computed, onMounted, watch } = Vue;
+    const toggleTab = (tabName) => {
+      activeTab.value = (activeTab.value === tabName) ? null : tabName;
+    };
 
-  createApp({
-    setup() {
-      // ==========================================
-      // ১. Supabase লাইসেন্সিং কনফিগারেশন
-      // ==========================================
-      const SUPABASE_URL = "YOUR_SUPABASE_PROJECT_URL"; // আপনার Supabase Project URL বসান
-      const SUPABASE_ANON_KEY = "YOUR_SUPABASE_ANON_KEY"; // আপনার Anon Key বসান
+    // --- Supabase ও লাইসেন্সিং ---
+    const SUPABASE_URL = "YOUR_SUPABASE_PROJECT_URL";
+    const SUPABASE_ANON_KEY = "YOUR_SUPABASE_ANON_KEY";
+    
+    let _supabase = null;
+    try {
+      if (window.supabase) {
+        _supabase = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+      }
+    } catch (e) {
+      console.error("Supabase init error:", e);
+    }
 
-      let _supabase = null;
-      try {
-        if (window.supabase) {
-          _supabase = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
-        }
-      } catch (e) {
-        console.warn("Supabase init warning:", e);
+    const isLicensed = ref(false);
+    const licenseInputKey = ref('');
+    const isVerifying = ref(false);
+    const licenseMsg = ref('');
+    const licenseMsgColor = ref('#ef4444');
+
+    const validateLicense = async () => {
+      const key = licenseInputKey.value.trim();
+      if (!key) {
+        licenseMsg.value = 'লাইসেন্স কী লিখুন!';
+        licenseMsgColor.value = '#ef4444';
+        return;
+      }
+      if (!_supabase) {
+        licenseMsg.value = 'সার্ভার সংযোগ করা যায়নি!';
+        licenseMsgColor.value = '#ef4444';
+        return;
       }
 
-      const isLicensed = ref(false);
-      const licenseInputKey = ref('');
-      const isVerifying = ref(false);
-      const licenseMsg = ref('');
-      const licenseMsgColor = ref('#ef4444');
+      isVerifying.value = true;
+      licenseMsg.value = 'যাচাই করা হচ্ছে...';
+      licenseMsgColor.value = '#38bdf8';
 
-      const validateLicense = async () => {
-        const key = licenseInputKey.value.trim();
-        if (!key) {
-          licenseMsg.value = 'লাইসেন্স কী প্রবেশ করান!';
+      try {
+        const { data, error } = await _supabase
+          .from('licenses')
+          .select('*')
+          .eq('license_key', key)
+          .eq('is_active', true)
+          .single();
+
+        if (error || !data || (data.expires_at && new Date(data.expires_at) < new Date())) {
+          licenseMsg.value = 'অবৈধ বা মেয়াদোত্তীর্ণ লাইসেন্স!';
           licenseMsgColor.value = '#ef4444';
-          return;
-        }
-
-        if (!_supabase) {
-          licenseMsg.value = 'সার্ভার সংযোগ পাওয়া যায়নি!';
-          licenseMsgColor.value = '#ef4444';
-          return;
-        }
-
-        isVerifying.value = true;
-        licenseMsg.value = 'যাচাই করা হচ্ছে...';
-        licenseMsgColor.value = '#38bdf8';
-
-        try {
-          const { data, error } = await _supabase
-            .from('licenses')
-            .select('*')
-            .eq('license_key', key)
-            .eq('is_active', true)
-            .single();
-
-          if (error || !data) {
-            licenseMsg.value = 'অবৈধ বা নিষ্ক্রিয় লাইসেন্স কী!';
-            licenseMsgColor.value = '#ef4444';
-            isVerifying.value = false;
-            return;
-          }
-
-          if (data.expires_at && new Date(data.expires_at) < new Date()) {
-            licenseMsg.value = 'লাইসেন্সের মেয়াদ শেষ হয়ে গেছে!';
-            licenseMsgColor.value = '#ef4444';
-            isVerifying.value = false;
-            return;
-          }
-
-          localStorage.setItem('docu_news_license', key);
-          isLicensed.value = true;
-        } catch (err) {
-          licenseMsg.value = 'যাচাইয়ের সময় সংযোগ ত্রুটি হয়েছে!';
-          licenseMsgColor.value = '#ef4444';
-        } finally {
           isVerifying.value = false;
-        }
-      };
-
-      const checkSavedLicense = async () => {
-        const saved = localStorage.getItem('docu_news_license');
-        if (!saved) {
-          isLicensed.value = false;
           return;
         }
+
+        localStorage.setItem('docu_news_license', key);
         isLicensed.value = true;
+      } catch (err) {
+        licenseMsg.value = 'যাচাই করতে সমস্যা হয়েছে!';
+        licenseMsgColor.value = '#ef4444';
+      } finally {
+        isVerifying.value = false;
+      }
+    };
 
-        if (_supabase) {
-          const { data } = await _supabase
-            .from('licenses')
-            .select('is_active, expires_at')
-            .eq('license_key', saved)
-            .single();
+    const checkSavedLicense = async () => {
+      const saved = localStorage.getItem('docu_news_license');
+      if (!saved) { isLicensed.value = false; return; }
+      isLicensed.value = true;
+    };
 
-          if (!data || !data.is_active || (data.expires_at && new Date(data.expires_at) < new Date())) {
-            localStorage.removeItem('docu_news_license');
-            isLicensed.value = false;
-          }
+    const logoutLicense = () => {
+      if (confirm('আপনি কি লাইসেন্স কী রিমুভ করতে চান?')) {
+        localStorage.removeItem('docu_news_license');
+        location.reload();
+      }
+    };
+
+    const canvasRef = ref(null);
+    const selectedTextIndex = ref(null);
+    const selectedImageIndex = ref(null);
+    const selectedSpecialItem = ref(null);
+    const showShadowPanel = ref(0);
+
+    const selectedCustomLayer = computed(() => {
+      if (selectedImageIndex.value !== null && card.customLayers[selectedImageIndex.value]) {
+        return card.customLayers[selectedImageIndex.value];
+      }
+      return null;
+    });
+
+    const selectedText = computed(() => {
+      if (selectedTextIndex.value !== null && card.lines[selectedTextIndex.value]) {
+        return card.lines[selectedTextIndex.value];
+      }
+      return null;
+    });
+
+    const onCanvasViewportClick = () => {
+      activeTab.value = null;
+      deselectAll();
+    };
+
+    const deselectAll = () => {
+      selectedTextIndex.value = null;
+      selectedImageIndex.value = null;
+      selectedSpecialItem.value = null;
+      showShadowPanel.value = 0;
+      renderCanvas();
+    };
+
+    const selectText = (idx) => {
+      selectedTextIndex.value = idx;
+      selectedImageIndex.value = null;
+      selectedSpecialItem.value = null;
+      showShadowPanel.value = 0;
+      renderCanvas();
+    };
+
+    const selectCustomImage = (idx) => {
+      selectedImageIndex.value = idx;
+      selectedTextIndex.value = null;
+      selectedSpecialItem.value = null;
+      showShadowPanel.value = card.customLayers[idx].shadow1.enable ? 1 : 0;
+      renderCanvas();
+    };
+
+    const toggleShadowPanel = (num) => {
+      if (showShadowPanel.value === num) {
+        showShadowPanel.value = 0;
+      } else {
+        showShadowPanel.value = num;
+        if (selectedCustomLayer.value) {
+          if (num === 1) selectedCustomLayer.value.shadow1.enable = true;
+          if (num === 2) selectedCustomLayer.value.shadow2.enable = true;
         }
+      }
+      renderCanvas();
+    };
+
+    const stepFontSize = (amount) => {
+      if (selectedText.value) {
+        selectedText.value.fontSize = Math.max(14, Math.min(140, selectedText.value.fontSize + amount));
+      }
+    };
+
+    const snapTextPosition = (pos) => {
+      if (!selectedText.value || !canvasRef.value) return;
+      const cw = canvasRef.value.width;
+      const pad = 60;
+      const halfW = selectedText.value.width / 2;
+
+      if (pos === 'left') {
+        selectedText.value.x = halfW + pad;
+      } else if (pos === 'center') {
+        selectedText.value.x = cw / 2;
+      } else if (pos === 'right') {
+        selectedText.value.x = cw - halfW - pad;
+      }
+      renderCanvas();
+    };
+
+    const addTextLayer = (type) => {
+      const cw = canvasRef.value ? canvasRef.value.width : 1080;
+      const ch = canvasRef.value ? canvasRef.value.height : 1080;
+      
+      let newLayer = {
+        id: Date.now(),
+        text: 'শিরোনাম এখানে লিখুন',
+        fontSize: 54,
+        color: '#ffffff',
+        font: "'Kalpurush', sans-serif",
+        isBold: true,
+        isItalic: false,
+        align: 'center',
+        rotation: 0,
+        x: cw / 2,
+        y: ch / 2,
+        width: 0,
+        height: 54
       };
 
-      const _0x471fd7=_0x1437;(function(_0x2779c5,_0x36e1a4){const _0x4c8d92=_0x1437;const _0x258554=_0x2779c5();while(!![]){try{const _0x43cd49=parseInt(_0x4c8d92(0x27c))/0x1*(-parseInt(_0x4c8d92(0x1af))/0x2)+parseInt(_0x4c8d92(0x225))/0x3+-parseInt(_0x4c8d92(0x141))/0x4*(-parseInt(_0x4c8d92(0x13b))/0x5)+-parseInt(_0x4c8d92(0x289))/0x6+-parseInt(_0x4c8d92(0x1fe))/0x7*(-parseInt(_0x4c8d92(0x14e))/0x8)+parseInt(_0x4c8d92(0x288))/0x9*(-parseInt(_0x4c8d92(0x143))/0xa)+parseInt(_0x4c8d92(0x20e))/0xb;if(_0x43cd49===_0x36e1a4){break;}else{_0x258554['push'](_0x258554['shift']());}}catch(_0x58360d){_0x258554['push'](_0x258554['shift']());}}}(_0x4156,0x39f71));const _0x40e943=(function(){let _0x2580b8=!![];return function(_0x1a21fa,_0x21afc8){const _0xb20cfd=_0x2580b8?function(){const _0x42675c=_0x1437;if(_0x21afc8){const _0x441a06=_0x21afc8[_0x42675c(0x250)](_0x1a21fa,arguments);_0x21afc8=null;return _0x441a06;}}:function(){};_0x2580b8=![];return _0xb20cfd;};}());const _0x3a3442=_0x40e943(this,function(){const _0xdcdf6f=_0x1437;const _0x17e8d6={'HkJuG':function(_0xbac289,_0x3d0740){return _0xbac289!==_0x3d0740;},'VOdIU':_0xdcdf6f(0x15f)};if(_0x17e8d6[_0xdcdf6f(0x1b6)](_0x3a3442[_0xdcdf6f(0x19d)]()[_0xdcdf6f(0x251)]()['indexOf']('\x0a'),-0x1)){return;}return _0x3a3442[_0xdcdf6f(0x251)]()[_0xdcdf6f(0x16d)]('(((.+)+)+)+$')[_0xdcdf6f(0x251)]()['constructor'](_0x3a3442)[_0xdcdf6f(0x16d)](_0x17e8d6[_0xdcdf6f(0x1dd)]);});_0x3a3442();const _0x302866=(function(){let _0x4deb5c=!![];return function(_0x1d5001,_0x51b545){const _0x4a1007=_0x4deb5c?function(){const _0x592a91=_0x1437;if(_0x51b545){const _0x36749e=_0x51b545[_0x592a91(0x250)](_0x1d5001,arguments);_0x51b545=null;return _0x36749e;}}:function(){};_0x4deb5c=![];return _0x4a1007;};}());(function(){const _0x5a3834=_0x1437;const _0x3e30e8={'LdLZV':_0x5a3834(0x162),'fpzIW':_0x5a3834(0x249),'EKUYQ':function(_0x5d2734,_0x2ae990){return _0x5d2734+_0x2ae990;},'Tmfsu':_0x5a3834(0x25a),'KHXGd':function(_0x222b07,_0x17d0e8){return _0x222b07+_0x17d0e8;},'sVLLa':_0x5a3834(0x1a6),'uLjVk':function(_0x3508cd,_0x432c9d){return _0x3508cd(_0x432c9d);},'ztClX':function(_0x5a0540){return _0x5a0540();},'UuqLO':function(_0x1bdf92,_0x206a68,_0x37b10a){return _0x1bdf92(_0x206a68,_0x37b10a);}};_0x3e30e8[_0x5a3834(0x23a)](_0x302866,this,function(){const _0x2226c9=_0x5a3834;const _0x5e088c=new RegExp('function\x20*\x5c(\x20*\x5c)');const _0x196afe=new RegExp(_0x3e30e8['LdLZV'],'i');const _0x37f5e5=_0x135938(_0x3e30e8['fpzIW']);if(!_0x5e088c[_0x2226c9(0x22d)](_0x3e30e8['EKUYQ'](_0x37f5e5,_0x3e30e8[_0x2226c9(0x123)]))||!_0x196afe[_0x2226c9(0x22d)](_0x3e30e8['KHXGd'](_0x37f5e5,_0x3e30e8[_0x2226c9(0x1fb)]))){_0x3e30e8[_0x2226c9(0x28b)](_0x37f5e5,'0');}else{_0x3e30e8['ztClX'](_0x135938);}})();}());const _0x14599a=(function(){let _0x14c2d5=!![];return function(_0x57d62c,_0x5061ec){const _0x17b2d7=_0x14c2d5?function(){const _0x5323da=_0x1437;if(_0x5061ec){const _0x11f840=_0x5061ec[_0x5323da(0x250)](_0x57d62c,arguments);_0x5061ec=null;return _0x11f840;}}:function(){};_0x14c2d5=![];return _0x17b2d7;};}());const _0x36899b=_0x14599a(this,function(){const _0x1adf52=_0x1437;const _0x2c17ab={'CpCmk':function(_0x4d31a3,_0x125064){return _0x4d31a3(_0x125064);},'eouMn':function(_0x25a470,_0x5aa968){return _0x25a470+_0x5aa968;},'Hmitv':'return\x20(function()\x20','jNCBG':_0x1adf52(0x23b),'GnZCX':_0x1adf52(0x261),'FXKuR':_0x1adf52(0x121),'lqjcM':_0x1adf52(0x181),'mlSxc':'exception','JrVBh':_0x1adf52(0x1f3),'Ubzpc':_0x1adf52(0x159),'nTbtv':function(_0x1f2181,_0x3d013b){return _0x1f2181<_0x3d013b;}};const _0x542be5=function(){const _0x253d50=_0x1adf52;let _0x4262b3;try{_0x4262b3=_0x2c17ab['CpCmk'](Function,_0x2c17ab[_0x253d50(0x24d)](_0x2c17ab[_0x253d50(0x148)]+_0x2c17ab[_0x253d50(0x130)],');'))();}catch(_0x49aba5){_0x4262b3=window;}return _0x4262b3;};const _0x10704a=_0x542be5();const _0x443bc7=_0x10704a[_0x1adf52(0x1e5)]=_0x10704a[_0x1adf52(0x1e5)]||{};const _0x502f92=[_0x2c17ab[_0x1adf52(0x149)],_0x2c17ab[_0x1adf52(0x23c)],'info',_0x2c17ab[_0x1adf52(0x248)],_0x2c17ab[_0x1adf52(0x296)],_0x2c17ab['JrVBh'],_0x2c17ab[_0x1adf52(0x294)]];for(let _0x418e46=0x0;_0x2c17ab[_0x1adf52(0x270)](_0x418e46,_0x502f92[_0x1adf52(0x13e)]);_0x418e46++){const _0x487551=_0x14599a[_0x1adf52(0x216)][_0x1adf52(0x16b)][_0x1adf52(0x19d)](_0x14599a);const _0x36a56d=_0x502f92[_0x418e46];const _0x3c3585=_0x443bc7[_0x36a56d]||_0x487551;_0x487551[_0x1adf52(0x208)]=_0x14599a['bind'](_0x14599a);_0x487551['toString']=_0x3c3585[_0x1adf52(0x251)][_0x1adf52(0x19d)](_0x3c3585);_0x443bc7[_0x36a56d]=_0x487551;}});_0x36899b();const currentTab=ref(_0x471fd7(0x1c0));const canvasRef=ref(null);const isHeadlinesOpen=ref(!![]);function _0x4156(){const _0x4efb7c=['knisp','zvIGh','DCZOk','0|2|4|1|3','4|3|0|2|1','FKvcs','ejzXA','qcuOJ','UuqLO','{}.constructor(\x22return\x20this\x22)(\x20)','FXKuR','AAlpH','BxHRx','#fffefb','GBwih','getContext','সেপ্টেম্বর','roundRect','3|1|0|2|4','shadowOffsetY','wGVJT','btwHL','lqjcM','init','#dc2626','4|0|1|2|5|3','জুলাই','eouMn','restore','xdeLS','apply','toString','date','getFullYear','hJyCj','opacity','aCLwP','QiCIk','custom_','ZLuIf','chain','🌄\x20খবরের\x20মূল\x20ছবি','align','sIZMj','customLayers','niPqV','solid','log','now','addColorStop','slice','3|2|1|4|0','lineWidth','boAgv','KBtbr','RJVsd','oVYCk','2|4|0|1|3','logo','hntnm','KXAoh','blur','nTbtv','clearRect','iWKrJ','eQPVM','qlzse','UeNFI','#0f172a','dataTransfer','OSZEH','rLIHS','distance','globalAlpha','295QJUZPL','sSdXy','#b91c1c','dragStartY','gjubD','rotation','ZUNnm','ImZhL','shadow1','preventDefault','shadowColor','zCkKt','9576wYFjeQ','1084566NoaSyg','HqYFJ','uLjVk','sizeRatio','gger','QVwKk','PafUG','Hjztc','FBOPO','move','overlay','Ubzpc','font','mlSxc','sTfoA','nmiuw','bold','replace','fillText','4|0|2|1|3','জানুয়ারি','lines','warn','getBoundingClientRect','Tmfsu','jbSAd','YFPlW','scale','এখানে\x20সংক্ষিপ্ত\x20শিরোনাম\x20২য়\x20লাইন\x0aআরেকটি\x20লাইন\x20চাইলে\x20যোগ\x20করতে\x20পারেন','ySoyZ','hpPYI','izrZi','zuegr','while\x20(true)\x20{}','নভেম্বর','kbBex','1:1','jNCBG','eEHDl','hFlpy','customCanvas','some','height','WFdVq','deltaY','RJRAE','save','CCXpb','5DglwGT','min','OggIT','length','BQSYQ','splice','929668DYrqHh','CLQvx','2180cRBsra','position','getDate','freeTransform','alphabetic','Hmitv','GnZCX','\x27Hind\x20Siliguri\x27,\x20sans-serif','tCbkM','KoVTB','SBXOs','376pbjgfA','gradient','#000000','zUTQH','rgba(','AHUtj','shadow2','fillRect','rgba(0,\x200,\x200,\x200.6)','MJvRS','\x27Kalpurush\x27,\x20sans-serif','trace','xlIjb','kCSbn','spread','image','LTgKE','(((.+)+)+)+$','nJYHA','shadowBlur','\x5c+\x5c+\x20*(?:[a-zA-Z_$][0-9a-zA-Z_$]*)','#ffffff','এখানে\x20সংক্ষিপ্ত\x20শিরোনাম\x20১ম\x20লাইন','right','myDBd','uUUqu','LiWHi','width','trim','prototype','jhUch','search','জুন','kkGKP','MEswy','cGqSn','PVNut','left','oooIY','aMNok','touches','qaZIy','fixedLayers','hoWYv','isDragging','ZEWwd','show','bbAGq','pPeAn','justify','WMtlu','error','KggLd','reduce','NLqxm','hlEVC','createLinearGradient','#4a0000','Teiws','hVUbP','instance','yDtfN','BhSGD','LUPAG','wGbAu','yLBXs','top','find','visible','clientX','pyCOg','nEIdf','hdsvK','rXWtW','fhaLT','textColor','uocaf','titWw','nTUDq','bind','wDeru','textBaseline','gskDy','string','zFjEg','CBzpw','main_bg','weLHZ','input','djQxT','value','🔴\x20ব্রেকিং\x20নিউজ','custom','vECOg','czIWy','LjdUu','beginPath','2582pWUtkS','আগস্ট','round','KGCGR','rgba(0,\x200,\x200,\x200.9)','EJYvX','JLFqf','HkJuG','500\x20','XwxFk','center','০১২৩৪৫৬৭৮৯','DTkoJ','EQhXJ','moveTo','এখানে\x20সংক্ষিপ্ত\x20শিরোনাম\x20৩য়\x20লাইন','rgba(255,\x20255,\x20255,\x200.85)','text','SGrBB','push','mode','px\x20\x27Kalpurush\x27,\x20sans-serif','customText','debu','EolKV','rgba(255,\x20255,\x20255,\x200.25)','counter','angle','tkSoJ','dropEffect','type','🖼️\x20ইমেজ\x20লেয়ার\x20','badge','customPositioned','wsrqV','rzqBM','Mubpk','bxxAa','#fde047','MQVpg','KXOFL','xvWbt','isBold','JDiSA','forEach','translate','VOdIU','cbnai','GcLRL','cancelable','YnmBw','ZUxon','cos','🛡️\x20পিএনজি\x20ওয়াটারমার্ক','console','max','color','FSOlr','PvQZB','ratio','LugSZ','HFRGc','rOlaB','VijuG','huIUu','rloZj','rgba(0,\x200,\x200,\x200)','bold\x20','table','fqvGv','measureText','mZdgp','rgba(0,\x200,\x200,\x20','JoQwU','EDPrz','rgba(255,\x20255,\x20255,\x200.4)','sVLLa','dragStartX','মার্চ','64330pssjYn','NJWiU','bgColor','sRfjc','lKiIa','baseHeight','bqbKy','jIRWQ','split','TupXs','__proto__','enabled','textAlign','aIqGi','kINnV','GnBKj','3469895FEFQYA','drawImage','sticker','findIndex','TgBIZ','TokiM','jVXEd','strokeStyle','constructor','letterSpacing','PfJlg','বিস্তারিত\x20কমেন্টে...','Jppli','stroke','JjLGC','mhmgf','watermark','baseWidth','yVLVc','src','fillStyle','iSqie','SlQjH','153573MTkmOM','aOzHM','Fvdqc','customWidth','customHeight','aWsoD','vskIn','CxhyS','test','PbLVl','fontSize','BMmno','Hpphf'];_0x4156=function(){return _0x4efb7c;};return _0x4156();}const draggingLayerId=ref(null);const getBengaliFormattedDate=()=>{const _0x39341d=_0x471fd7;const _0xd9fec2={'YnmBw':'এপ্রিল','neCrX':_0x39341d(0x16e),'AAlpH':_0x39341d(0x24c),'wGbAu':_0x39341d(0x1b0),'boAgv':_0x39341d(0x242),'rzqBM':'অক্টোবর','EJYvX':'ডিসেম্বর','jhUch':function(_0x44528c,_0x27cb46){return _0x44528c(_0x27cb46);},'Jppli':function(_0x535545,_0x290fa8){return _0x535545(_0x290fa8);}};const _0x5ad634=[_0x39341d(0x11f),'ফেব্রুয়ারি',_0x39341d(0x1fd),_0xd9fec2[_0x39341d(0x1e1)],'মে',_0xd9fec2['neCrX'],_0xd9fec2[_0x39341d(0x23d)],_0xd9fec2[_0x39341d(0x18e)],_0xd9fec2[_0x39341d(0x267)],_0xd9fec2[_0x39341d(0x1d2)],_0x39341d(0x12d),_0xd9fec2[_0x39341d(0x1b4)]];const _0x105ed7=_0x17e70d=>_0x17e70d[_0x39341d(0x251)]()[_0x39341d(0x11c)](/\d/g,_0x2898bb=>_0x39341d(0x1ba)[_0x2898bb]);const _0x493b0e=new Date();return _0xd9fec2[_0x39341d(0x16c)](_0x105ed7,_0x493b0e[_0x39341d(0x145)]())+'\x20'+_0x5ad634[_0x493b0e['getMonth']()]+'\x20'+_0xd9fec2[_0x39341d(0x21a)](_0x105ed7,_0x493b0e[_0x39341d(0x253)]());};const card=reactive({'ratio':_0x471fd7(0x12f),'customCanvas':{'width':0x4b0,'height':0x276},'overlay':{'show':!![],'position':'bottom','type':'gradient','color':_0x471fd7(0x187),'sizeRatio':0.55,'opacity':0.95},'fixedLayers':[{'id':_0x471fd7(0x1a4),'name':_0x471fd7(0x25b),'instance':null,'visible':!![],'isExpanded':!![],'x':0x0,'y':0x0,'scale':0x1,'opacity':0x1,'isDragging':![],'dragStartX':0x0,'dragStartY':0x0},{'id':_0x471fd7(0x21e),'name':_0x471fd7(0x1e4),'instance':null,'visible':!![],'isExpanded':![],'x':0x190,'y':0x15e,'baseWidth':0x104,'baseHeight':0x104,'scale':0x1,'opacity':0.35,'isDragging':![],'dragStartX':0x0,'dragStartY':0x0},{'id':_0x471fd7(0x26c),'name':'🏷️\x20চ্যানেল\x20লোগো','instance':null,'visible':!![],'isExpanded':![],'x':0x334,'y':0x32,'baseWidth':0xc8,'baseHeight':0x46,'scale':0x1,'opacity':0x1,'isDragging':![],'dragStartX':0x0,'dragStartY':0x0}],'customLayers':[],'ad':{'show':![],'mode':'text','text':'📢\x20বিজ্ঞাপন:\x20আপনার\x20ব্যবসার\x20প্রচারে\x20আমাদের\x20সাথে\x20যোগাযোগ\x20করুন','textColor':'#ffffff','bgColor':_0x471fd7(0x27e),'height':0x34,'instance':null},'sticker':{'show':![],'type':_0x471fd7(0x1a9),'customText':'','color':_0x471fd7(0x24a),'scale':0x1,'x':0x3c,'y':0x3c,'width':0xb4,'height':0x2a,'isDragging':![],'dragStartX':0x0,'dragStartY':0x0,'customPositioned':![]},'date':{'show':!![],'text':getBengaliFormattedDate(),'fontSize':0x18,'x':0x0,'y':0x0,'width':0xb4,'height':0x19,'isDragging':![],'dragStartX':0x0,'dragStartY':0x0,'customPositioned':![]},'badge':{'show':!![],'text':_0x471fd7(0x219),'fontSize':0x16,'x':0x32,'y':0x0,'width':0xa0,'height':0x19,'isDragging':![],'dragStartX':0x0,'dragStartY':0x0,'customPositioned':![]},'lines':[{'text':_0x471fd7(0x164),'fontSize':0x34,'spacing':0x0,'color':_0x471fd7(0x163),'font':_0x471fd7(0x158),'isBold':!![],'x':0x21c,'y':0x348,'width':0x0,'height':0x34,'isDragging':![],'dragStartX':0x0,'dragStartY':0x0,'customPositioned':![]},{'text':_0x471fd7(0x127),'fontSize':0x3a,'spacing':0.5,'color':_0x471fd7(0x1d5),'font':_0x471fd7(0x14a),'isBold':!![],'align':_0x471fd7(0x1b9),'x':0x21c,'y':0x398,'width':0x0,'height':0x3a,'isDragging':![],'dragStartX':0x0,'dragStartY':0x0,'customPositioned':![]},{'text':_0x471fd7(0x1be),'fontSize':0x34,'spacing':0x0,'color':_0x471fd7(0x163),'font':'\x27Kalpurush\x27,\x20sans-serif','isBold':!![],'x':0x21c,'y':0x3f2,'width':0x0,'height':0x34,'isDragging':![],'dragStartX':0x0,'dragStartY':0x0,'customPositioned':![]}]});function _0x1437(_0x519710,_0x3d9666){_0x519710=_0x519710-0x11c;const _0x2b39f2=_0x4156();let _0x36899b=_0x2b39f2[_0x519710];return _0x36899b;}const fixedLayers=computed(()=>card[_0x471fd7(0x178)]);const customLayers=computed(()=>card[_0x471fd7(0x25e)]);const RESOLUTIONS={'1:1':{'width':0x438,'height':0x438},'16:9':{'width':0x500,'height':0x2d0},'9:16':{'width':0x438,'height':0x780}};const calculateDefaultPositions=()=>{const _0x2da2bf=_0x471fd7;const _0x41e608={'ejzXA':function(_0xeacfe0,_0x24c362){return _0xeacfe0===_0x24c362;},'Mubpk':function(_0x3a0bb3,_0x292f5b){return _0x3a0bb3*_0x292f5b;},'pPeAn':function(_0x59b636,_0xda9742){return _0x59b636-_0xda9742;},'JjLGC':_0x2da2bf(0x190),'qlzse':'left','uUUqu':function(_0x293f91,_0x3d30a9){return _0x293f91-_0x3d30a9;},'iSqie':function(_0x3ec1df,_0x58f611){return _0x3ec1df*_0x58f611;},'yVLVc':function(_0xf33948,_0x2f6d3b){return _0xf33948===_0x2f6d3b;},'myDBd':function(_0x44b361,_0x5f23bc){return _0x44b361-_0x5f23bc;},'EQhXJ':function(_0x27628e,_0x100d05){return _0x27628e*_0x100d05;},'fqvGv':function(_0x1d50f5,_0x3ada2c){return _0x1d50f5-_0x3ada2c;},'qcuOJ':function(_0x57c7b6,_0x39ac9a){return _0x57c7b6*_0x39ac9a;},'OSZEH':function(_0x34cc0a,_0x395e40){return _0x34cc0a+_0x395e40;},'NieUH':function(_0x120cdf,_0x98fa0c){return _0x120cdf-_0x98fa0c;},'qQRky':_0x2da2bf(0x165),'ZLuIf':function(_0x22590e,_0x5ce16b){return _0x22590e/_0x5ce16b;},'CLQvx':function(_0x508214,_0x40dc5e){return _0x508214+_0x40dc5e;},'wsrqV':function(_0x60eaa0,_0x238103){return _0x60eaa0+_0x238103;}};const _0xcd7e09=canvasRef[_0x2da2bf(0x1a8)];if(!_0xcd7e09)return;const _0x5a2bcd=_0xcd7e09[_0x2da2bf(0x169)];const _0x39bac6=_0xcd7e09[_0x2da2bf(0x135)];const _0x568366=card['overlay'][_0x2da2bf(0x144)];const _0x33df29=_0x568366===_0x2da2bf(0x173)||_0x41e608['ejzXA'](_0x568366,'right')?_0x5a2bcd*card['overlay'][_0x2da2bf(0x28c)]:_0x41e608[_0x2da2bf(0x1d3)](_0x39bac6,card[_0x2da2bf(0x293)]['sizeRatio']);const _0x48bd7f=card[_0x2da2bf(0x178)][_0x2da2bf(0x191)](_0xcb181a=>_0xcb181a['id']===_0x2da2bf(0x26c));if(_0x48bd7f){_0x48bd7f['x']=_0x41e608[_0x2da2bf(0x17e)](_0x5a2bcd-_0x48bd7f[_0x2da2bf(0x21f)],0x32);_0x48bd7f['y']=_0x41e608['ejzXA'](_0x568366,_0x41e608['JjLGC'])?0x28:_0x568366===_0x41e608[_0x2da2bf(0x274)]?0x32:_0x39bac6*0.62;}const _0x48fc69=card['fixedLayers'][_0x2da2bf(0x191)](_0x2863cb=>_0x2863cb['id']===_0x2da2bf(0x21e));if(_0x48fc69){_0x48fc69['x']=_0x41e608['uUUqu'](_0x5a2bcd,_0x48fc69[_0x2da2bf(0x21f)])/0x2;_0x48fc69['y']=_0x41e608[_0x2da2bf(0x1d3)](_0x41e608[_0x2da2bf(0x167)](_0x39bac6,_0x48fc69[_0x2da2bf(0x203)]),0.45);}if(!card['sticker'][_0x2da2bf(0x1d0)]){card[_0x2da2bf(0x210)]['x']=_0x41e608[_0x2da2bf(0x223)](_0x5a2bcd,0.05);card[_0x2da2bf(0x210)]['y']=_0x41e608[_0x2da2bf(0x220)](_0x568366,_0x41e608[_0x2da2bf(0x21c)])?_0x41e608[_0x2da2bf(0x17e)](_0x33df29,0x37):_0x41e608[_0x2da2bf(0x220)](_0x568366,'bottom')?_0x41e608[_0x2da2bf(0x166)](_0x39bac6,_0x33df29)+0x14:0x3c;}if(!card[_0x2da2bf(0x252)]['customPositioned']){card[_0x2da2bf(0x252)]['x']=_0x5a2bcd-_0x41e608[_0x2da2bf(0x1bc)](_0x5a2bcd,0.05);card[_0x2da2bf(0x252)]['y']=_0x41e608['ejzXA'](_0x568366,'top')?0x32:_0x41e608[_0x2da2bf(0x1f4)](_0x39bac6,_0x41e608['qcuOJ'](_0x39bac6,0.035));}if(!card['badge'][_0x2da2bf(0x1d0)]){card[_0x2da2bf(0x1cf)]['x']=_0x41e608[_0x2da2bf(0x239)](_0x5a2bcd,0.05);card[_0x2da2bf(0x1cf)]['y']=_0x568366===_0x41e608[_0x2da2bf(0x21c)]?_0x41e608[_0x2da2bf(0x278)](_0x33df29,0x23):_0x41e608['NieUH'](_0x39bac6,_0x33df29)-0xf;}let _0x501f32=_0x39bac6-0xdc;if(_0x41e608['yVLVc'](_0x568366,'top'))_0x501f32=0x78;else if(_0x41e608[_0x2da2bf(0x238)](_0x568366,_0x41e608[_0x2da2bf(0x274)])||_0x41e608[_0x2da2bf(0x238)](_0x568366,_0x41e608['qQRky']))_0x501f32=_0x39bac6*0.55;if(!card[_0x2da2bf(0x120)][0x0]['customPositioned']){card['lines'][0x0]['x']=_0x41e608[_0x2da2bf(0x259)](_0x5a2bcd,0x2);card['lines'][0x0]['y']=_0x501f32;}if(!card[_0x2da2bf(0x120)][0x1]['customPositioned']){card[_0x2da2bf(0x120)][0x1]['x']=_0x41e608[_0x2da2bf(0x259)](_0x5a2bcd,0x2);card[_0x2da2bf(0x120)][0x1]['y']=_0x41e608[_0x2da2bf(0x142)](_0x501f32,0x46);}if(!card[_0x2da2bf(0x120)][0x2]['customPositioned']){card['lines'][0x2]['x']=_0x41e608[_0x2da2bf(0x259)](_0x5a2bcd,0x2);card[_0x2da2bf(0x120)][0x2]['y']=_0x41e608[_0x2da2bf(0x1d1)](_0x501f32,0x96);}};const setCanvasResolution=()=>{const _0x33c7fd=_0x471fd7;const _0x16a661={'jWjKe':function(_0x2be703,_0x248705){return _0x2be703===_0x248705;},'jEnCM':_0x33c7fd(0x1aa),'nLprn':function(_0x33fb26){return _0x33fb26();}};const _0x3b2b9c=canvasRef[_0x33c7fd(0x1a8)];if(!_0x3b2b9c)return;if(_0x16a661['jWjKe'](card['ratio'],_0x16a661['jEnCM'])){_0x3b2b9c[_0x33c7fd(0x169)]=Math[_0x33c7fd(0x1e6)](0x12c,card[_0x33c7fd(0x133)][_0x33c7fd(0x169)]||0x4b0);_0x3b2b9c['height']=Math[_0x33c7fd(0x1e6)](0x12c,card['customCanvas']['height']||0x276);}else{const _0x133c74=RESOLUTIONS[card[_0x33c7fd(0x1ea)]]||{'width':0x438,'height':0x438};_0x3b2b9c[_0x33c7fd(0x169)]=_0x133c74[_0x33c7fd(0x169)];_0x3b2b9c['height']=_0x133c74[_0x33c7fd(0x135)];}_0x16a661['nLprn'](calculateDefaultPositions);renderCanvas();};const resetPositions=()=>{const _0x188b36=_0x471fd7;const _0x11acb6={'LUPAG':_0x188b36(0x24b),'BQSYQ':function(_0x209c5c){return _0x209c5c();}};const _0x29ce68=_0x11acb6[_0x188b36(0x18d)][_0x188b36(0x206)]('|');let _0x41f8dd=0x0;while(!![]){switch(_0x29ce68[_0x41f8dd++]){case'0':card[_0x188b36(0x1cf)][_0x188b36(0x1d0)]=![];continue;case'1':card[_0x188b36(0x210)][_0x188b36(0x1d0)]=![];continue;case'2':card[_0x188b36(0x120)][_0x188b36(0x1db)](_0x4bb619=>_0x4bb619[_0x188b36(0x1d0)]=![]);continue;case'3':renderCanvas();continue;case'4':card[_0x188b36(0x252)][_0x188b36(0x1d0)]=![];continue;case'5':_0x11acb6[_0x188b36(0x13f)](calculateDefaultPositions);continue;}break;}};const handleOverlayPositionChange=()=>{const _0x2d159f=_0x471fd7;const _0x4fb5a3={'cbnai':function(_0x8036ca){return _0x8036ca();}};_0x4fb5a3[_0x2d159f(0x1de)](resetPositions);};const resetMainBgPosition=()=>{const _0x357d6f=_0x471fd7;const _0x30ae18=card[_0x357d6f(0x178)][_0x357d6f(0x191)](_0xfdead6=>_0xfdead6['id']===_0x357d6f(0x1a4));if(_0x30ae18){_0x30ae18['x']=0x0;_0x30ae18['y']=0x0;_0x30ae18[_0x357d6f(0x126)]=0x1;renderCanvas();}};const addNewImageLayer=()=>{const _0x57afec=_0x471fd7;const _0x42fe2d={'GcLRL':function(_0x49b0ca,_0x266de7){return _0x49b0ca+_0x266de7;},'bbAGq':_0x57afec(0x150),'URMsl':function(_0x21eae1){return _0x21eae1();}};const _0x2ac53e=_0x42fe2d[_0x57afec(0x1df)](_0x57afec(0x258),Date[_0x57afec(0x262)]());card[_0x57afec(0x25e)][_0x57afec(0x1c2)]({'id':_0x2ac53e,'name':_0x57afec(0x1ce)+_0x42fe2d[_0x57afec(0x1df)](card[_0x57afec(0x25e)][_0x57afec(0x13e)],0x1),'instance':null,'visible':!![],'isExpanded':!![],'x':0xa0,'y':0xa0,'baseWidth':0xdc,'baseHeight':0xdc,'scale':0x1,'freeTransform':![],'customWidth':0xdc,'customHeight':0xdc,'rotation':0x0,'opacity':0x1,'shadow1':{'enabled':!![],'color':_0x42fe2d['bbAGq'],'blur':0x10,'spread':0x4,'distance':0xc,'angle':0x2d,'opacity':0.75},'shadow2':{'enabled':![],'color':_0x42fe2d[_0x57afec(0x17d)],'blur':0x1c,'spread':0x8,'distance':0x14,'angle':0x87,'opacity':0.45},'isDragging':![],'dragStartX':0x0,'dragStartY':0x0});_0x42fe2d['URMsl'](renderCanvas);};const deleteLayer=_0x44ceaa=>{const _0x4b7631=_0x471fd7;const _0x14f312=card[_0x4b7631(0x25e)][_0x4b7631(0x211)](_0x397b6b=>_0x397b6b['id']===_0x44ceaa);if(_0x14f312!==-0x1){card[_0x4b7631(0x25e)]['splice'](_0x14f312,0x1);renderCanvas();}};const moveCustomLayer=(_0x37cf26,_0x3b699c)=>{const _0x2d7986=_0x471fd7;const _0x83af19={'CxhyS':function(_0x2eeae5,_0x2dec49){return _0x2eeae5<_0x2dec49;},'DTkoJ':function(_0x587fb2){return _0x587fb2();}};const _0x44b2a0=_0x37cf26+_0x3b699c;if(_0x83af19[_0x2d7986(0x22c)](_0x44b2a0,0x0)||_0x44b2a0>=card[_0x2d7986(0x25e)][_0x2d7986(0x13e)])return;const _0x1eb6af=card[_0x2d7986(0x25e)][_0x37cf26];card['customLayers'][_0x37cf26]=card[_0x2d7986(0x25e)][_0x44b2a0];card['customLayers'][_0x44b2a0]=_0x1eb6af;_0x83af19[_0x2d7986(0x1bb)](renderCanvas);};const handleDragStart=(_0x5b86b9,_0x311c81)=>{const _0x2c921d=_0x471fd7;draggingLayerId[_0x2c921d(0x1a8)]=_0x311c81;_0x5b86b9[_0x2c921d(0x277)]['effectAllowed']=_0x2c921d(0x292);};const handleDragOver=(_0x4b2689,_0x16432a)=>{const _0x45e8e6=_0x471fd7;const _0x3458d8={'sSdXy':'move'};_0x4b2689[_0x45e8e6(0x285)]();_0x4b2689[_0x45e8e6(0x277)][_0x45e8e6(0x1cc)]=_0x3458d8[_0x45e8e6(0x27d)];};const handleDrop=(_0x38c98c,_0x353748)=>{const _0x2ff11a=_0x471fd7;const _0x7a23a7={'iEaaP':function(_0x2aaf5a,_0x251700){return _0x2aaf5a===_0x251700;}};_0x38c98c[_0x2ff11a(0x285)]();const _0x598a95=draggingLayerId[_0x2ff11a(0x1a8)];if(!_0x598a95||_0x7a23a7['iEaaP'](_0x598a95,_0x353748))return;const _0x1ec1a=card[_0x2ff11a(0x25e)][_0x2ff11a(0x211)](_0x511257=>_0x511257['id']===_0x598a95);const _0x50e8f1=card['customLayers'][_0x2ff11a(0x211)](_0x2dccfa=>_0x2dccfa['id']===_0x353748);if(_0x1ec1a!==-0x1&&_0x50e8f1!==-0x1){const _0x4a4a68=card[_0x2ff11a(0x25e)][_0x2ff11a(0x140)](_0x1ec1a,0x1)[0x0];card[_0x2ff11a(0x25e)][_0x2ff11a(0x140)](_0x50e8f1,0x0,_0x4a4a68);renderCanvas();}draggingLayerId[_0x2ff11a(0x1a8)]=null;};const handleDragEnd=()=>{const _0x5d6a56=_0x471fd7;draggingLayerId[_0x5d6a56(0x1a8)]=null;};const resetLayerTransform=_0x512092=>{const _0x459b76=_0x471fd7;const _0x48e62b={'LiWHi':function(_0x489249){return _0x489249();}};_0x512092[_0x459b76(0x126)]=0x1;_0x512092[_0x459b76(0x281)]=0x0;_0x512092[_0x459b76(0x146)]=![];_0x512092[_0x459b76(0x228)]=_0x512092[_0x459b76(0x21f)];_0x512092[_0x459b76(0x229)]=_0x512092[_0x459b76(0x203)];_0x48e62b[_0x459b76(0x168)](renderCanvas);};const handleLayerFileUpload=(_0x46bcd5,_0x211290)=>{const _0x3d17bf=_0x471fd7;const _0x337464={'uocaf':function(_0xce245a,_0x13f4f2){return _0xce245a/_0x13f4f2;},'KggLd':function(_0x5d8aa3,_0x1d7476){return _0x5d8aa3===_0x1d7476;},'huIUu':_0x3d17bf(0x1a4),'LjdUu':_0x3d17bf(0x26c),'knisp':function(_0x2f6c38,_0x2e8e2b){return _0x2f6c38*_0x2e8e2b;},'bsHfx':function(_0x57f376,_0x4efa8b){return _0x57f376===_0x4efa8b;},'EDPrz':function(_0x35f1a6,_0x2d3b78){return _0x35f1a6/_0x2d3b78;},'PbLVl':function(_0x45585c,_0x57d36e){return _0x45585c/_0x57d36e;}};const _0xd0b18d=_0x46bcd5['target']['files'][0x0];if(!_0xd0b18d)return;const _0x459be1=new FileReader();_0x459be1['onload']=_0x1c4b81=>{const _0x24a26d=_0x3d17bf;const _0x2b609e=new Image();_0x2b609e['onload']=()=>{const _0x13305e=_0x1437;_0x211290[_0x13305e(0x18a)]=_0x2b609e;const _0x15e595=_0x337464[_0x13305e(0x19a)](_0x2b609e[_0x13305e(0x169)],_0x2b609e['height']);if(_0x337464[_0x13305e(0x182)](_0x211290['id'],_0x337464[_0x13305e(0x1ef)])){_0x211290[_0x13305e(0x126)]=0x1;}else if(_0x211290['id']===_0x337464[_0x13305e(0x1ad)]){_0x211290['baseHeight']=0x46;_0x211290[_0x13305e(0x21f)]=_0x337464[_0x13305e(0x232)](0x46,_0x15e595);}else if(_0x337464['bsHfx'](_0x211290['id'],'watermark')){_0x211290[_0x13305e(0x21f)]=0x104;_0x211290[_0x13305e(0x203)]=_0x337464[_0x13305e(0x1f9)](0x104,_0x15e595);}else{_0x211290[_0x13305e(0x21f)]=0xdc;_0x211290[_0x13305e(0x203)]=_0x337464[_0x13305e(0x22e)](0xdc,_0x15e595);_0x211290[_0x13305e(0x228)]=Math['round'](_0x211290[_0x13305e(0x21f)]);_0x211290['customHeight']=Math[_0x13305e(0x1b1)](_0x211290['baseHeight']);}_0x211290[_0x13305e(0x192)]=!![];renderCanvas();};_0x2b609e[_0x24a26d(0x221)]=_0x1c4b81['target']['result'];};_0x459be1['readAsDataURL'](_0xd0b18d);};const applyShadowPass=(_0x46a45e,_0x19d977,_0x1c69d8,_0x265c50,_0x2a7e08)=>{const _0x1fedb3=_0x471fd7;const _0xcc98f9={'djQxT':function(_0x1cf181,_0x23b06a){return _0x1cf181/_0x23b06a;},'oooIY':function(_0x259aa9,_0x34f569){return _0x259aa9*_0x34f569;},'UeNFI':function(_0x379205,_0x4233a9){return _0x379205*_0x4233a9;},'bqbKy':'#000000','hlEVC':function(_0xe1bc7f,_0x5cf1f3,_0x39ca1c){return _0xe1bc7f(_0x5cf1f3,_0x39ca1c);},'dtNEA':function(_0x4d0a52,_0x202b12){return _0x4d0a52!==_0x202b12;},'VijuG':function(_0x566d95,_0x5712b5){return _0x566d95+_0x5712b5;},'zvIGh':function(_0x53ec21,_0x510bdf){return _0x53ec21*_0x510bdf;},'VVMXA':function(_0x651b37,_0x3fb7c5){return _0x651b37/_0x3fb7c5;}};if(!_0x1c69d8||!_0x1c69d8[_0x1fedb3(0x209)])return;_0x46a45e['save']();const _0x1eec70=_0xcc98f9[_0x1fedb3(0x1a7)](_0xcc98f9['oooIY'](_0x1c69d8[_0x1fedb3(0x1ca)],Math['PI']),0xb4);const _0x33cd0b=_0xcc98f9[_0x1fedb3(0x275)](Math[_0x1fedb3(0x1e3)](_0x1eec70),_0x1c69d8[_0x1fedb3(0x27a)]);const _0x47e170=_0xcc98f9[_0x1fedb3(0x174)](Math['sin'](_0x1eec70),_0x1c69d8[_0x1fedb3(0x27a)]);const _0x53ae53=_0x1c69d8[_0x1fedb3(0x1e7)]||_0xcc98f9[_0x1fedb3(0x204)];const _0x17b071=_0xcc98f9[_0x1fedb3(0x185)](parseInt,_0x53ae53['slice'](0x1,0x3),0x10)||0x0;const _0x42af6f=parseInt(_0x53ae53['slice'](0x3,0x5),0x10)||0x0;const _0xb6e977=parseInt(_0x53ae53[_0x1fedb3(0x264)](0x5,0x7),0x10)||0x0;const _0x1508af=_0xcc98f9['dtNEA'](_0x1c69d8[_0x1fedb3(0x255)],undefined)?_0x1c69d8[_0x1fedb3(0x255)]:0.75;_0x46a45e[_0x1fedb3(0x286)]=_0x1fedb3(0x152)+_0x17b071+',\x20'+_0x42af6f+',\x20'+_0xb6e977+',\x20'+_0x1508af+')';_0x46a45e[_0x1fedb3(0x161)]=_0x1c69d8[_0x1fedb3(0x26f)]||0x0;_0x46a45e['shadowOffsetX']=_0x33cd0b;_0x46a45e[_0x1fedb3(0x245)]=_0x47e170;const _0x2ebc96=_0x1c69d8[_0x1fedb3(0x15c)]||0x0;const _0x17f5e8=_0xcc98f9[_0x1fedb3(0x1ee)](_0x265c50,_0xcc98f9[_0x1fedb3(0x275)](_0x2ebc96,0x2));const _0x3ae077=_0x2a7e08+_0xcc98f9[_0x1fedb3(0x233)](_0x2ebc96,0x2);_0x46a45e[_0x1fedb3(0x20f)](_0x19d977[_0x1fedb3(0x18a)],-_0x17f5e8/0x2,_0xcc98f9['VVMXA'](-_0x3ae077,0x2),_0x17f5e8,_0x3ae077);_0x46a45e[_0x1fedb3(0x24e)]();};const renderCanvas=()=>{const _0x1e632d=_0x471fd7;const _0x211db8={'cGqSn':function(_0x2995ac,_0xd171a3){return _0x2995ac*_0xd171a3;},'Fvdqc':function(_0x3fccd1,_0x52bbd6){return _0x3fccd1+_0x52bbd6;},'KBtbr':function(_0x575dc6,_0xe16a56){return _0x575dc6/_0xe16a56;},'kkGKP':function(_0x355cf9,_0x352d05){return _0x355cf9/_0x352d05;},'LugSZ':function(_0x3556bc,_0x28e1a5,_0x391882,_0x1f8008,_0x387ec2,_0x22849c){return _0x3556bc(_0x28e1a5,_0x391882,_0x1f8008,_0x387ec2,_0x22849c);},'zUTQH':function(_0x3e5521,_0x28433a){return _0x3e5521/_0x28433a;},'nTUDq':function(_0x30dfe3,_0x359e71){return _0x30dfe3+_0x359e71;},'ZUxon':function(_0x4a0ebf,_0x5e26e4){return _0x4a0ebf===_0x5e26e4;},'nEIdf':function(_0x1c0cd3,_0x53f298){return _0x1c0cd3-_0x53f298;},'CCXpb':function(_0x42943d,_0xaf2f9f){return _0x42943d/_0xaf2f9f;},'RJVsd':_0x1e632d(0x165),'jIRWQ':function(_0xffaa74,_0x5e5454){return _0xffaa74+_0x5e5454;},'HFRGc':function(_0x5abd97,_0x3103d7){return _0x5abd97*_0x3103d7;},'hVUbP':function(_0x1984cd,_0x65e054){return _0x1984cd-_0x65e054;},'aIqGi':function(_0xf671cd,_0x4dcd3a){return _0xf671cd>_0x4dcd3a;},'RJRAE':_0x1e632d(0x1b9),'sRfjc':function(_0x35e7a8,_0x4bd8c5){return _0x35e7a8*_0x4bd8c5;},'xvWbt':function(_0x53c639,_0x426d0c){return _0x53c639*_0x426d0c;},'BxHRx':_0x1e632d(0x299),'Hjztc':'normal','lKiIa':_0x1e632d(0x276),'rXWtW':function(_0x2f1711,_0x42de62){return _0x2f1711*_0x42de62;},'titWw':function(_0x4c9992,_0x3a657d){return _0x4c9992*_0x3a657d;},'UrcxU':function(_0xfdaebf,_0x5dc730){return _0xfdaebf/_0x5dc730;},'TgBIZ':function(_0x267109,_0x3a41ea){return _0x267109-_0x3a41ea;},'PJGWt':function(_0x214e6b,_0x2cb092){return _0x214e6b+_0x2cb092;},'TupXs':function(_0x2bf084,_0x14603c){return _0x2bf084-_0x14603c;},'jbSAd':function(_0x42d873,_0x4bbfea){return _0x42d873*_0x4bbfea;},'lPGWF':_0x1e632d(0x187),'izrZi':function(_0x2c8b73,_0x44b524,_0x3a4e85){return _0x2c8b73(_0x44b524,_0x3a4e85);},'ySoyZ':function(_0x458caa,_0x43b620,_0x3cb9ca){return _0x458caa(_0x43b620,_0x3cb9ca);},'LkQQY':function(_0x24ec86,_0x35e33e){return _0x24ec86!==_0x35e33e;},'GBwih':function(_0xde7c0b,_0x42a302){return _0xde7c0b*_0x42a302;},'TokiM':function(_0x3a2c51,_0x14bdf5){return _0x3a2c51===_0x14bdf5;},'btwHL':_0x1e632d(0x14f),'DCZOk':_0x1e632d(0x265),'KoVTB':function(_0x58105e,_0x53d14e){return _0x58105e*_0x53d14e;},'KXOFL':function(_0x1e3520,_0x77027){return _0x1e3520*_0x77027;},'sIZMj':function(_0x45c724,_0x1fa257){return _0x45c724===_0x1fa257;},'GnBKj':_0x1e632d(0x244),'yLBXs':function(_0x22adbf,_0x3874ee){return _0x22adbf*_0x3874ee;},'aMNok':function(_0x1e2cb9,_0x298683){return _0x1e2cb9*_0x298683;},'MJvRS':_0x1e632d(0x1f1),'MEswy':_0x1e632d(0x173),'QiCIk':function(_0x58ca3b,_0x2ac787){return _0x58ca3b===_0x2ac787;},'AHUtj':function(_0x2d97be,_0x114311){return _0x2d97be===_0x114311;},'QmwQn':function(_0x4ed7b6,_0xab858f){return _0x4ed7b6-_0xab858f;},'WFdVq':function(_0x2a59b8,_0x361289){return _0x2a59b8===_0x361289;},'zAZSL':_0x1e632d(0x260),'hFlpy':_0x1e632d(0x1aa),'VDQPy':function(_0xc8f17d,_0x551e45){return _0xc8f17d*_0x551e45;},'zuegr':function(_0x1cbff6,_0x4a04d9){return _0x1cbff6*_0x4a04d9;},'wDeru':function(_0x19969f,_0x3567e1){return _0x19969f*_0x3567e1;},'KGCGR':_0x1e632d(0x1fa),'CBzpw':'transparent','cavpZ':'#ffffff','tCbkM':'middle','kbBex':function(_0x4a965e,_0x17cea3){return _0x4a965e+_0x17cea3;},'fhaLT':function(_0x1570f3,_0x289e2b){return _0x1570f3>_0x289e2b;},'NJWiU':_0x1e632d(0x23f),'nJYHA':_0x1e632d(0x1b3),'PfJlg':function(_0xa0b395,_0x419112){return _0xa0b395*_0x419112;},'BhSGD':function(_0xf21348,_0xd653c3){return _0xf21348>_0xd653c3;},'JoQwU':_0x1e632d(0x1bf),'PafUG':function(_0x20d762,_0x5af0f4){return _0x20d762-_0x5af0f4;}};const _0x5462f0=canvasRef[_0x1e632d(0x1a8)];if(!_0x5462f0)return;const _0x1dd973=_0x5462f0[_0x1e632d(0x241)]('2d');const _0x4a1d3b=_0x5462f0['width'];const _0x55ab85=_0x5462f0[_0x1e632d(0x135)];_0x1dd973[_0x1e632d(0x271)](0x0,0x0,_0x4a1d3b,_0x55ab85);_0x1dd973['fillStyle']=_0x211db8[_0x1e632d(0x202)];_0x1dd973[_0x1e632d(0x155)](0x0,0x0,_0x4a1d3b,_0x55ab85);const _0x171eb7=card[_0x1e632d(0x178)]['find'](_0x2de238=>_0x2de238['id']===_0x1e632d(0x1a4));if(_0x171eb7&&_0x171eb7[_0x1e632d(0x192)]&&_0x171eb7['instance']){_0x1dd973[_0x1e632d(0x139)]();_0x1dd973['globalAlpha']=_0x171eb7[_0x1e632d(0x255)];const _0x161bca=_0x171eb7['instance'];const _0x1c4e3e=_0x161bca[_0x1e632d(0x169)]/_0x161bca[_0x1e632d(0x135)];const _0x1e40fe=_0x4a1d3b/_0x55ab85;let _0x3904d1,_0x2f9103;if(_0x211db8['aIqGi'](_0x1c4e3e,_0x1e40fe)){_0x2f9103=_0x55ab85;_0x3904d1=_0x211db8[_0x1e632d(0x1ec)](_0x55ab85,_0x1c4e3e);}else{_0x3904d1=_0x4a1d3b;_0x2f9103=_0x211db8[_0x1e632d(0x268)](_0x4a1d3b,_0x1c4e3e);}const _0x200e29=_0x211db8[_0x1e632d(0x197)](_0x3904d1,_0x171eb7[_0x1e632d(0x126)]);const _0x40bdc3=_0x211db8[_0x1e632d(0x19b)](_0x2f9103,_0x171eb7[_0x1e632d(0x126)]);const _0x86c40e=_0x211db8[_0x1e632d(0x19c)](_0x211db8['UrcxU'](_0x211db8[_0x1e632d(0x212)](_0x4a1d3b,_0x200e29),0x2),_0x171eb7['x']);const _0x11a35a=_0x211db8['PJGWt'](_0x211db8['kkGKP'](_0x211db8[_0x1e632d(0x207)](_0x55ab85,_0x40bdc3),0x2),_0x171eb7['y']);_0x1dd973['drawImage'](_0x161bca,_0x86c40e,_0x11a35a,_0x200e29,_0x40bdc3);_0x1dd973[_0x1e632d(0x24e)]();}const _0x475649=card[_0x1e632d(0x178)][_0x1e632d(0x191)](_0x533ab2=>_0x533ab2['id']===_0x1e632d(0x21e));if(_0x475649&&_0x475649[_0x1e632d(0x192)]&&_0x475649[_0x1e632d(0x18a)]){_0x1dd973[_0x1e632d(0x139)]();_0x1dd973[_0x1e632d(0x27b)]=_0x475649['opacity'];const _0x3a725a=_0x211db8[_0x1e632d(0x124)](_0x475649['baseWidth'],_0x475649['scale']);const _0x3abf0d=_0x475649['baseHeight']*_0x475649['scale'];_0x1dd973['drawImage'](_0x475649[_0x1e632d(0x18a)],_0x475649['x'],_0x475649['y'],_0x3a725a,_0x3abf0d);_0x1dd973[_0x1e632d(0x24e)]();}if(card[_0x1e632d(0x293)]['show']){_0x1dd973['save']();const _0xa0ac37=card['overlay'][_0x1e632d(0x144)];const _0x59022f=card['overlay'][_0x1e632d(0x1e7)]||_0x211db8['lPGWF'];const _0x25a8a4=_0x211db8[_0x1e632d(0x12a)](parseInt,_0x59022f['slice'](0x1,0x3),0x10)||0x0;const _0x5c1a57=_0x211db8[_0x1e632d(0x128)](parseInt,_0x59022f[_0x1e632d(0x264)](0x3,0x5),0x10)||0x0;const _0x5cee88=_0x211db8[_0x1e632d(0x128)](parseInt,_0x59022f[_0x1e632d(0x264)](0x5,0x7),0x10)||0x0;const _0x441fc4=_0x211db8['LkQQY'](card[_0x1e632d(0x293)][_0x1e632d(0x255)],undefined)?card[_0x1e632d(0x293)][_0x1e632d(0x255)]:0.95;let _0x3d7440=0x0,_0x2c1707=0x0,_0x44086e=_0x4a1d3b,_0x2b418a=_0x55ab85;let _0xb57eec=null;if(_0xa0ac37==='bottom'){_0x2b418a=_0x211db8[_0x1e632d(0x240)](_0x55ab85,card['overlay'][_0x1e632d(0x28c)]);_0x2c1707=_0x55ab85-_0x2b418a;if(_0x211db8[_0x1e632d(0x213)](card[_0x1e632d(0x293)]['type'],_0x211db8[_0x1e632d(0x247)])){const _0x9ee018=_0x211db8[_0x1e632d(0x234)][_0x1e632d(0x206)]('|');let _0x15b493=0x0;while(!![]){switch(_0x9ee018[_0x15b493++]){case'0':_0xb57eec[_0x1e632d(0x263)](0x1,_0x1e632d(0x1f7)+_0x441fc4+')');continue;case'1':_0xb57eec[_0x1e632d(0x263)](0.2,_0x1e632d(0x152)+_0x25a8a4+',\x20'+_0x5c1a57+',\x20'+_0x5cee88+',\x20'+_0x211db8[_0x1e632d(0x14c)](0.55,_0x441fc4)+')');continue;case'2':_0xb57eec['addColorStop'](0x0,_0x1e632d(0x1f1));continue;case'3':_0xb57eec=_0x1dd973[_0x1e632d(0x186)](0x0,_0x2c1707,0x0,_0x55ab85);continue;case'4':_0xb57eec['addColorStop'](0.5,_0x1e632d(0x152)+_0x25a8a4+',\x20'+_0x5c1a57+',\x20'+_0x5cee88+',\x20'+_0x211db8['rXWtW'](0.95,_0x441fc4)+')');continue;}break;}}}else if(_0x211db8['ZUxon'](_0xa0ac37,'top')){_0x2b418a=_0x211db8[_0x1e632d(0x1d7)](_0x55ab85,card[_0x1e632d(0x293)]['sizeRatio']);_0x2c1707=0x0;if(_0x211db8[_0x1e632d(0x25d)](card[_0x1e632d(0x293)][_0x1e632d(0x1cd)],_0x211db8[_0x1e632d(0x247)])){const _0x524c60=_0x211db8[_0x1e632d(0x20d)][_0x1e632d(0x206)]('|');let _0x2c76b2=0x0;while(!![]){switch(_0x524c60[_0x2c76b2++]){case'0':_0xb57eec[_0x1e632d(0x263)](0.4,_0x1e632d(0x152)+_0x25a8a4+',\x20'+_0x5c1a57+',\x20'+_0x5cee88+',\x20'+_0x211db8['yLBXs'](0.95,_0x441fc4)+')');continue;case'1':_0xb57eec[_0x1e632d(0x263)](0x0,'rgba(0,\x200,\x200,\x20'+_0x441fc4+')');continue;case'2':_0xb57eec[_0x1e632d(0x263)](0.8,_0x1e632d(0x152)+_0x25a8a4+',\x20'+_0x5c1a57+',\x20'+_0x5cee88+',\x20'+_0x211db8['aMNok'](0.55,_0x441fc4)+')');continue;case'3':_0xb57eec=_0x1dd973[_0x1e632d(0x186)](0x0,0x0,0x0,_0x2b418a);continue;case'4':_0xb57eec[_0x1e632d(0x263)](0x1,_0x211db8['MJvRS']);continue;}break;}}}else if(_0x211db8[_0x1e632d(0x25d)](_0xa0ac37,_0x211db8[_0x1e632d(0x170)])){_0x44086e=_0x211db8[_0x1e632d(0x175)](_0x4a1d3b,card[_0x1e632d(0x293)][_0x1e632d(0x28c)]);_0x3d7440=0x0;if(_0x211db8[_0x1e632d(0x257)](card['overlay'][_0x1e632d(0x1cd)],_0x211db8['btwHL'])){_0xb57eec=_0x1dd973['createLinearGradient'](0x0,0x0,_0x44086e,0x0);_0xb57eec[_0x1e632d(0x263)](0x0,_0x1e632d(0x1f7)+_0x441fc4+')');_0xb57eec[_0x1e632d(0x263)](0.5,_0x1e632d(0x152)+_0x25a8a4+',\x20'+_0x5c1a57+',\x20'+_0x5cee88+',\x20'+0.95*_0x441fc4+')');_0xb57eec[_0x1e632d(0x263)](0x1,_0x211db8[_0x1e632d(0x157)]);}}else if(_0x211db8[_0x1e632d(0x153)](_0xa0ac37,_0x211db8[_0x1e632d(0x269)])){_0x44086e=_0x211db8[_0x1e632d(0x14c)](_0x4a1d3b,card['overlay'][_0x1e632d(0x28c)]);_0x3d7440=_0x211db8['QmwQn'](_0x4a1d3b,_0x44086e);if(_0x211db8[_0x1e632d(0x136)](card[_0x1e632d(0x293)][_0x1e632d(0x1cd)],_0x211db8[_0x1e632d(0x247)])){_0xb57eec=_0x1dd973[_0x1e632d(0x186)](_0x4a1d3b-_0x44086e,0x0,_0x4a1d3b,0x0);_0xb57eec[_0x1e632d(0x263)](0x0,_0x211db8[_0x1e632d(0x157)]);_0xb57eec[_0x1e632d(0x263)](0.5,_0x1e632d(0x152)+_0x25a8a4+',\x20'+_0x5c1a57+',\x20'+_0x5cee88+',\x20'+_0x211db8[_0x1e632d(0x197)](0.95,_0x441fc4)+')');_0xb57eec[_0x1e632d(0x263)](0x1,_0x1e632d(0x1f7)+_0x441fc4+')');}}_0x1dd973[_0x1e632d(0x222)]=_0x211db8[_0x1e632d(0x257)](card['overlay'][_0x1e632d(0x1cd)],_0x211db8['zAZSL'])||!_0xb57eec?'rgba('+_0x25a8a4+',\x20'+_0x5c1a57+',\x20'+_0x5cee88+',\x20'+_0x441fc4+')':_0xb57eec;_0x1dd973[_0x1e632d(0x155)](_0x3d7440,_0x2c1707,_0x44086e,_0x2b418a);_0x1dd973[_0x1e632d(0x24e)]();}card['customLayers'][_0x1e632d(0x1db)](_0x58b7bf=>{const _0x420ead=_0x1e632d;if(!_0x58b7bf[_0x420ead(0x192)]||!_0x58b7bf[_0x420ead(0x18a)])return;_0x1dd973[_0x420ead(0x139)]();_0x1dd973[_0x420ead(0x27b)]=_0x58b7bf[_0x420ead(0x255)];const _0x57b48e=_0x58b7bf[_0x420ead(0x146)]?_0x58b7bf[_0x420ead(0x228)]:_0x211db8[_0x420ead(0x171)](_0x58b7bf[_0x420ead(0x21f)],_0x58b7bf[_0x420ead(0x126)]);const _0x2f5f1d=_0x58b7bf[_0x420ead(0x146)]?_0x58b7bf[_0x420ead(0x229)]:_0x58b7bf[_0x420ead(0x203)]*_0x58b7bf[_0x420ead(0x126)];const _0x125bf7=_0x211db8[_0x420ead(0x227)](_0x58b7bf['x'],_0x211db8[_0x420ead(0x268)](_0x57b48e,0x2));const _0x582ed6=_0x58b7bf['y']+_0x2f5f1d/0x2;_0x1dd973[_0x420ead(0x1dc)](_0x125bf7,_0x582ed6);_0x1dd973['rotate'](_0x211db8[_0x420ead(0x16f)](_0x211db8[_0x420ead(0x171)](_0x58b7bf[_0x420ead(0x281)],Math['PI']),0xb4));_0x211db8[_0x420ead(0x1eb)](applyShadowPass,_0x1dd973,_0x58b7bf,_0x58b7bf[_0x420ead(0x154)],_0x57b48e,_0x2f5f1d);_0x211db8[_0x420ead(0x1eb)](applyShadowPass,_0x1dd973,_0x58b7bf,_0x58b7bf[_0x420ead(0x284)],_0x57b48e,_0x2f5f1d);_0x1dd973[_0x420ead(0x20f)](_0x58b7bf[_0x420ead(0x18a)],_0x211db8[_0x420ead(0x268)](-_0x57b48e,0x2),_0x211db8['zUTQH'](-_0x2f5f1d,0x2),_0x57b48e,_0x2f5f1d);_0x1dd973[_0x420ead(0x24e)]();});const _0x2c85c9=card[_0x1e632d(0x178)][_0x1e632d(0x191)](_0x363e38=>_0x363e38['id']===_0x1e632d(0x26c));if(_0x2c85c9&&_0x2c85c9[_0x1e632d(0x192)]&&_0x2c85c9[_0x1e632d(0x18a)]){_0x1dd973['save']();_0x1dd973[_0x1e632d(0x27b)]=_0x2c85c9[_0x1e632d(0x255)];const _0x2b73e4=_0x211db8[_0x1e632d(0x14c)](_0x2c85c9['baseWidth'],_0x2c85c9[_0x1e632d(0x126)]);const _0x48a7f7=_0x211db8['rXWtW'](_0x2c85c9[_0x1e632d(0x203)],_0x2c85c9[_0x1e632d(0x126)]);_0x1dd973[_0x1e632d(0x20f)](_0x2c85c9[_0x1e632d(0x18a)],_0x2c85c9['x'],_0x2c85c9['y'],_0x2b73e4,_0x48a7f7);_0x1dd973[_0x1e632d(0x24e)]();}if(card[_0x1e632d(0x210)]['show']){_0x1dd973[_0x1e632d(0x139)]();const _0x14707e=card[_0x1e632d(0x210)]['type']===_0x211db8[_0x1e632d(0x132)]?card['sticker'][_0x1e632d(0x1c5)]['trim']()||'ব্রেকিং':card[_0x1e632d(0x210)][_0x1e632d(0x1cd)];const _0x26bf4c=_0x211db8[_0x1e632d(0x1d8)](0x16,card[_0x1e632d(0x210)][_0x1e632d(0x126)]);_0x1dd973[_0x1e632d(0x295)]=_0x1e632d(0x1f2)+_0x26bf4c+'px\x20\x27Kalpurush\x27,\x20sans-serif';const _0x422467=_0x1dd973['measureText'](_0x14707e);const _0x3418c0=_0x211db8['VDQPy'](0x14,card[_0x1e632d(0x210)][_0x1e632d(0x126)]);const _0x37f288=_0x211db8[_0x1e632d(0x12b)](0xa,card[_0x1e632d(0x210)][_0x1e632d(0x126)]);const _0x5b056e=_0x422467[_0x1e632d(0x169)]+_0x211db8[_0x1e632d(0x19e)](_0x3418c0,0x2);const _0x146cbb=_0x211db8[_0x1e632d(0x227)](_0x26bf4c,_0x37f288*0x2);card[_0x1e632d(0x210)][_0x1e632d(0x169)]=_0x5b056e;card[_0x1e632d(0x210)]['height']=_0x146cbb;_0x1dd973[_0x1e632d(0x286)]=_0x1e632d(0x156);_0x1dd973[_0x1e632d(0x161)]=0xa;_0x1dd973[_0x1e632d(0x245)]=0x4;_0x1dd973['fillStyle']=card[_0x1e632d(0x210)]['color'];const _0x2b87d3=0x6*card[_0x1e632d(0x210)][_0x1e632d(0x126)];_0x1dd973[_0x1e632d(0x1ae)]();_0x1dd973[_0x1e632d(0x243)](card['sticker']['x'],card[_0x1e632d(0x210)]['y'],_0x5b056e,_0x146cbb,_0x2b87d3);_0x1dd973['fill']();_0x1dd973[_0x1e632d(0x215)]=_0x211db8[_0x1e632d(0x1b2)];_0x1dd973['lineWidth']=1.5;_0x1dd973['stroke']();_0x1dd973[_0x1e632d(0x286)]=_0x211db8[_0x1e632d(0x1a3)];_0x1dd973[_0x1e632d(0x222)]=_0x211db8['cavpZ'];_0x1dd973[_0x1e632d(0x20a)]=_0x211db8[_0x1e632d(0x170)];_0x1dd973[_0x1e632d(0x19f)]=_0x211db8[_0x1e632d(0x14b)];_0x1dd973[_0x1e632d(0x11d)](_0x14707e,_0x211db8[_0x1e632d(0x12e)](card[_0x1e632d(0x210)]['x'],_0x3418c0),_0x211db8[_0x1e632d(0x12e)](card[_0x1e632d(0x210)]['y'],_0x146cbb/0x2));_0x1dd973[_0x1e632d(0x24e)]();}card['lines']['forEach']((_0x4bf7a4,_0x225df1)=>{const _0x2c1a62=_0x1e632d;const _0x3f5db4={'weLHZ':function(_0x19e081,_0x18a7c8){const _0xe3f9d5=_0x1437;return _0x211db8[_0xe3f9d5(0x19c)](_0x19e081,_0x18a7c8);},'vECOg':function(_0x436498,_0x14ac61){const _0x21e73f=_0x1437;return _0x211db8[_0x21e73f(0x19c)](_0x436498,_0x14ac61);},'EolKV':function(_0x553d29,_0x1280b6){return _0x553d29*_0x1280b6;},'rLIHS':function(_0x1f0cea,_0x51ba67){const _0x79551d=_0x1437;return _0x211db8[_0x79551d(0x1e2)](_0x1f0cea,_0x51ba67);},'iWKrJ':_0x2c1a62(0x173),'gskDy':function(_0x14f1e5,_0x54d5bd){return _0x211db8['nEIdf'](_0x14f1e5,_0x54d5bd);},'wGVJT':function(_0x3e1446,_0x4be774){const _0x211027=_0x2c1a62;return _0x211db8[_0x211027(0x13a)](_0x3e1446,_0x4be774);},'SGrBB':_0x211db8['RJVsd'],'aWsoD':function(_0x433028,_0x151f58){const _0x1fed28=_0x2c1a62;return _0x211db8[_0x1fed28(0x205)](_0x433028,_0x151f58);},'kCSbn':function(_0x13c23c,_0x594ebd){return _0x211db8['HFRGc'](_0x13c23c,_0x594ebd);},'XwxFk':function(_0x3d0a60,_0x27e4fc){return _0x3d0a60===_0x27e4fc;},'oVYCk':function(_0x192f58,_0x54ae8c){const _0x757ccc=_0x2c1a62;return _0x211db8[_0x757ccc(0x189)](_0x192f58,_0x54ae8c);},'Fopts':function(_0x631b17,_0xec6245){const _0x249d05=_0x2c1a62;return _0x211db8[_0x249d05(0x20b)](_0x631b17,_0xec6245);},'gjubD':function(_0x226671,_0x565174){const _0x3ef68b=_0x2c1a62;return _0x211db8[_0x3ef68b(0x195)](_0x226671,_0x565174);},'Hpphf':_0x211db8[_0x2c1a62(0x138)],'WkPUT':function(_0x18e6f0,_0x1f6cf6){const _0x14fbf6=_0x2c1a62;return _0x211db8[_0x14fbf6(0x201)](_0x18e6f0,_0x1f6cf6);}};if(!_0x4bf7a4[_0x2c1a62(0x1c0)])return;_0x1dd973['save']();const _0x310d7d=Math[_0x2c1a62(0x13c)](_0x4bf7a4[_0x2c1a62(0x22f)],Math[_0x2c1a62(0x1b1)](_0x211db8[_0x2c1a62(0x1d8)](_0x4a1d3b,0.09)));const _0x2f558e=_0x4bf7a4[_0x2c1a62(0x1d9)]?_0x211db8[_0x2c1a62(0x23e)]:_0x211db8[_0x2c1a62(0x290)];_0x1dd973[_0x2c1a62(0x295)]=_0x2f558e+'\x20'+_0x310d7d+'px\x20'+_0x4bf7a4[_0x2c1a62(0x295)];_0x1dd973[_0x2c1a62(0x217)]=_0x4bf7a4['spacing']+'px';_0x1dd973[_0x2c1a62(0x222)]=_0x4bf7a4[_0x2c1a62(0x1e7)];_0x1dd973[_0x2c1a62(0x286)]=_0x2c1a62(0x1b3);_0x1dd973[_0x2c1a62(0x161)]=0xc;_0x1dd973[_0x2c1a62(0x245)]=0x4;_0x1dd973[_0x2c1a62(0x19f)]=_0x2c1a62(0x147);const _0xb5ef0=_0x4bf7a4[_0x2c1a62(0x1c0)][_0x2c1a62(0x206)]('\x0a');const _0x46dd9d=_0x211db8[_0x2c1a62(0x1d8)](_0x310d7d,1.25);const _0x22d5d1=_0x211db8['ZUxon'](_0x225df1,0x1)&&_0x4bf7a4[_0x2c1a62(0x25c)]?_0x4bf7a4[_0x2c1a62(0x25c)]:_0x211db8['RJRAE'];const _0x4b97aa=_0xb5ef0['map'](_0x52ed2f=>({'text':_0x52ed2f,'width':_0x1dd973['measureText'](_0x52ed2f)['width']}));const _0x10e9a2=Math[_0x2c1a62(0x1e6)](..._0x4b97aa['map'](_0x4d64cd=>_0x4d64cd[_0x2c1a62(0x169)]),0xa);const _0x2c4a09=Math['min'](_0x10e9a2,_0x4a1d3b*0.92);let _0x1f2dcf=_0x4bf7a4['y'];_0x4b97aa[_0x2c1a62(0x1db)]((_0x1f45b9,_0x4d8825)=>{const _0x4bb70a=_0x2c1a62;const _0x355ebb=_0x3f5db4[_0x4bb70a(0x1ab)](_0x1f2dcf,_0x3f5db4[_0x4bb70a(0x1c7)](_0x4d8825,_0x46dd9d));const _0x29b508=_0x1f45b9[_0x4bb70a(0x1c0)];if(_0x3f5db4[_0x4bb70a(0x279)](_0x22d5d1,_0x4bb70a(0x173))){_0x1dd973[_0x4bb70a(0x20a)]=_0x3f5db4[_0x4bb70a(0x272)];_0x1dd973[_0x4bb70a(0x11d)](_0x29b508,_0x3f5db4['gskDy'](_0x4bf7a4['x'],_0x3f5db4[_0x4bb70a(0x246)](_0x2c4a09,0x2)),_0x355ebb,_0x4a1d3b*0.92);}else if(_0x22d5d1===_0x3f5db4[_0x4bb70a(0x1c1)]){_0x1dd973['textAlign']=_0x3f5db4['SGrBB'];_0x1dd973[_0x4bb70a(0x11d)](_0x29b508,_0x3f5db4[_0x4bb70a(0x22a)](_0x4bf7a4['x'],_0x2c4a09/0x2),_0x355ebb,_0x3f5db4[_0x4bb70a(0x15b)](_0x4a1d3b,0.92));}else if(_0x3f5db4[_0x4bb70a(0x1b8)](_0x22d5d1,_0x4bb70a(0x17f))&&_0x4d8825<_0x3f5db4[_0x4bb70a(0x26a)](_0x4b97aa[_0x4bb70a(0x13e)],0x1)){const _0x362b26=_0x29b508[_0x4bb70a(0x16a)]()[_0x4bb70a(0x206)](/\s+/);if(_0x3f5db4['Fopts'](_0x362b26[_0x4bb70a(0x13e)],0x1)){const _0x3a7ba8=_0x362b26[_0x4bb70a(0x183)]((_0x46f546,_0x48517c)=>_0x46f546+_0x1dd973['measureText'](_0x48517c)[_0x4bb70a(0x169)],0x0);const _0x136e53=_0x3f5db4['oVYCk'](_0x362b26[_0x4bb70a(0x13e)],0x1);const _0x415c02=_0x3f5db4[_0x4bb70a(0x1a0)](_0x2c4a09,_0x3a7ba8);const _0x220862=Math[_0x4bb70a(0x1e6)](_0x415c02/_0x136e53,0x0);let _0x1e828f=_0x3f5db4[_0x4bb70a(0x280)](_0x4bf7a4['x'],_0x2c4a09/0x2);_0x1dd973[_0x4bb70a(0x20a)]=_0x3f5db4[_0x4bb70a(0x272)];_0x362b26['forEach'](_0x8412c6=>{const _0x7c17fe=_0x4bb70a;_0x1dd973[_0x7c17fe(0x11d)](_0x8412c6,_0x1e828f,_0x355ebb);_0x1e828f+=_0x3f5db4[_0x7c17fe(0x1a5)](_0x1dd973[_0x7c17fe(0x1f5)](_0x8412c6)[_0x7c17fe(0x169)],_0x220862);});}else{_0x1dd973['textAlign']=_0x3f5db4[_0x4bb70a(0x231)];_0x1dd973['fillText'](_0x29b508,_0x4bf7a4['x'],_0x355ebb,_0x3f5db4['WkPUT'](_0x4a1d3b,0.92));}}else{_0x1dd973['textAlign']=_0x4bb70a(0x1b9);_0x1dd973[_0x4bb70a(0x11d)](_0x29b508,_0x4bf7a4['x'],_0x355ebb,_0x4a1d3b*0.92);}});_0x4bf7a4[_0x2c1a62(0x169)]=_0x2c4a09;_0x4bf7a4['height']=_0x211db8[_0x2c1a62(0x1d8)](_0xb5ef0[_0x2c1a62(0x13e)],_0x46dd9d);_0x1dd973['restore']();});if(card['badge'][_0x1e632d(0x17c)]&&_0x211db8[_0x1e632d(0x198)](card[_0x1e632d(0x1cf)]['text'][_0x1e632d(0x16a)]()[_0x1e632d(0x13e)],0x0)){_0x1dd973[_0x1e632d(0x139)]();_0x1dd973['font']=_0x1e632d(0x1f2)+card[_0x1e632d(0x1cf)]['fontSize']+_0x1e632d(0x1c4);_0x1dd973[_0x1e632d(0x20a)]=_0x211db8[_0x1e632d(0x170)];_0x1dd973[_0x1e632d(0x222)]=_0x211db8[_0x1e632d(0x1ff)];_0x1dd973['shadowColor']=_0x211db8[_0x1e632d(0x160)];_0x1dd973['shadowBlur']=0x6;_0x1dd973[_0x1e632d(0x245)]=0x2;const _0x14e625=card[_0x1e632d(0x1cf)][_0x1e632d(0x1c0)]['split']('\x0a');const _0x52581a=0x6;let _0x2e83d9=0x0;_0x14e625[_0x1e632d(0x1db)](_0x877da6=>{const _0x1bd2d8=_0x1e632d;const _0x3167a5=_0x1dd973[_0x1bd2d8(0x1f5)](_0x877da6);if(_0x211db8['aIqGi'](_0x3167a5[_0x1bd2d8(0x169)],_0x2e83d9))_0x2e83d9=_0x3167a5[_0x1bd2d8(0x169)];});card[_0x1e632d(0x1cf)][_0x1e632d(0x169)]=_0x2e83d9;card['badge'][_0x1e632d(0x135)]=_0x211db8[_0x1e632d(0x218)](card['badge'][_0x1e632d(0x22f)],_0x14e625['length'])+_0x52581a*(_0x14e625[_0x1e632d(0x13e)]-0x1);let _0x36f716=card['badge']['y'];_0x14e625['forEach'](_0x55ddb0=>{const _0x491cc5=_0x1e632d;_0x1dd973[_0x491cc5(0x11d)](_0x55ddb0,card[_0x491cc5(0x1cf)]['x'],_0x36f716);_0x36f716+=card[_0x491cc5(0x1cf)][_0x491cc5(0x22f)]+_0x52581a;});_0x1dd973[_0x1e632d(0x24e)]();}if(card[_0x1e632d(0x252)][_0x1e632d(0x17c)]&&_0x211db8[_0x1e632d(0x18c)](card['date']['text'][_0x1e632d(0x16a)]()[_0x1e632d(0x13e)],0x0)){_0x1dd973[_0x1e632d(0x139)]();_0x1dd973[_0x1e632d(0x295)]=_0x1e632d(0x1b7)+card['date'][_0x1e632d(0x22f)]+_0x1e632d(0x1c4);_0x1dd973['textAlign']=_0x211db8[_0x1e632d(0x269)];_0x1dd973[_0x1e632d(0x222)]=_0x211db8[_0x1e632d(0x1f8)];_0x1dd973['shadowColor']=_0x1e632d(0x1b3);_0x1dd973[_0x1e632d(0x161)]=0x6;_0x1dd973[_0x1e632d(0x245)]=0x2;const _0x583d11=_0x1dd973['measureText'](card[_0x1e632d(0x252)][_0x1e632d(0x1c0)]);card[_0x1e632d(0x252)][_0x1e632d(0x169)]=_0x583d11[_0x1e632d(0x169)];card[_0x1e632d(0x252)][_0x1e632d(0x135)]=card[_0x1e632d(0x252)][_0x1e632d(0x22f)];_0x1dd973[_0x1e632d(0x11d)](card[_0x1e632d(0x252)][_0x1e632d(0x1c0)],card['date']['x'],card[_0x1e632d(0x252)]['y']);_0x1dd973[_0x1e632d(0x24e)]();}if(card['ad'][_0x1e632d(0x17c)]){_0x1dd973[_0x1e632d(0x139)]();const _0x253509=card['ad'][_0x1e632d(0x135)];const _0x56640b=_0x211db8[_0x1e632d(0x28f)](_0x55ab85,_0x253509);if(_0x211db8[_0x1e632d(0x213)](card['ad'][_0x1e632d(0x1c3)],_0x1e632d(0x15d))&&card['ad'][_0x1e632d(0x18a)]){_0x1dd973[_0x1e632d(0x20f)](card['ad'][_0x1e632d(0x18a)],0x0,_0x56640b,_0x4a1d3b,_0x253509);}else{_0x1dd973[_0x1e632d(0x222)]=card['ad'][_0x1e632d(0x200)];_0x1dd973[_0x1e632d(0x155)](0x0,_0x56640b,_0x4a1d3b,_0x253509);_0x1dd973['strokeStyle']=_0x1e632d(0x1c8);_0x1dd973[_0x1e632d(0x266)]=1.5;_0x1dd973[_0x1e632d(0x1ae)]();_0x1dd973[_0x1e632d(0x1bd)](0x0,_0x56640b);_0x1dd973['lineTo'](_0x4a1d3b,_0x56640b);_0x1dd973[_0x1e632d(0x21b)]();_0x1dd973['fillStyle']=card['ad'][_0x1e632d(0x199)];const _0x5954d5=Math[_0x1e632d(0x13c)](Math[_0x1e632d(0x1b1)](_0x211db8[_0x1e632d(0x18f)](_0x253509,0.45)),0x18);_0x1dd973[_0x1e632d(0x295)]=_0x1e632d(0x1f2)+_0x5954d5+'px\x20\x27Kalpurush\x27,\x20sans-serif';_0x1dd973[_0x1e632d(0x20a)]=_0x1e632d(0x1b9);_0x1dd973[_0x1e632d(0x19f)]=_0x211db8['tCbkM'];_0x1dd973[_0x1e632d(0x11d)](card['ad'][_0x1e632d(0x1c0)],_0x211db8['zUTQH'](_0x4a1d3b,0x2),_0x211db8['Fvdqc'](_0x56640b,_0x211db8[_0x1e632d(0x151)](_0x253509,0x2)));}_0x1dd973['restore']();}};watch(card,()=>renderCanvas(),{'deep':!![]});const getCanvasCoordinates=_0xe66b24=>{const _0x5e610e=_0x471fd7;const _0x128b56={'PvQZB':function(_0x539170,_0x50004d){return _0x539170*_0x50004d;},'bxxAa':function(_0x48247c,_0x2b6276){return _0x48247c-_0x2b6276;},'Teiws':function(_0x5f1b0f,_0x4bb5b4){return _0x5f1b0f*_0x4bb5b4;}};const _0x16654c=canvasRef[_0x5e610e(0x1a8)];const _0x2d0670=_0x16654c[_0x5e610e(0x122)]();const _0x8851d1=_0x16654c[_0x5e610e(0x169)]/_0x2d0670[_0x5e610e(0x169)];const _0x455938=_0x16654c[_0x5e610e(0x135)]/_0x2d0670[_0x5e610e(0x135)];const _0x48f28b=_0xe66b24['touches']?_0xe66b24[_0x5e610e(0x176)][0x0][_0x5e610e(0x193)]:_0xe66b24[_0x5e610e(0x193)];const _0x54599a=_0xe66b24[_0x5e610e(0x176)]?_0xe66b24[_0x5e610e(0x176)][0x0]['clientY']:_0xe66b24['clientY'];return{'x':_0x128b56[_0x5e610e(0x1e9)](_0x128b56[_0x5e610e(0x1d4)](_0x48f28b,_0x2d0670[_0x5e610e(0x173)]),_0x8851d1),'y':_0x128b56[_0x5e610e(0x188)](_0x128b56[_0x5e610e(0x1d4)](_0x54599a,_0x2d0670[_0x5e610e(0x190)]),_0x455938)};};const startDrag=_0x579c93=>{const _0x588417=_0x471fd7;const _0x9b2780={'ZUNnm':function(_0xdd7f83,_0x3886d9){return _0xdd7f83(_0x3886d9);},'zCkKt':function(_0xa65be3,_0x2979df){return _0xa65be3<=_0x2979df;},'FKvcs':function(_0x13e5aa,_0xc15445){return _0x13e5aa+_0xc15445;},'NLqxm':function(_0x4b92d3,_0x480dda){return _0x4b92d3>=_0x480dda;},'yDtfN':function(_0x1c508b,_0x5abfa8){return _0x1c508b+_0x5abfa8;},'jVXEd':_0x588417(0x235),'qaZIy':function(_0x2f48cb,_0x5c536b){return _0x2f48cb-_0x5c536b;},'ImZhL':function(_0x2f9ffb,_0x823693){return _0x2f9ffb-_0x823693;},'FBOPO':function(_0x5e60b6,_0x1a162d){return _0x5e60b6<_0x1a162d;},'mhmgf':function(_0x47b007,_0x370735){return _0x47b007/_0x370735;},'hJyCj':function(_0x54a5d0,_0x4cfb98){return _0x54a5d0-_0x4cfb98;},'nmiuw':function(_0x199bbc,_0x521491){return _0x199bbc-_0x521491;},'HqYFJ':function(_0x4d28db,_0x52b10e){return _0x4d28db<=_0x52b10e;},'cDTVl':_0x588417(0x11e),'mSsvT':function(_0x4a78f5,_0x4d2da1){return _0x4a78f5-_0x4d2da1;},'hntnm':function(_0x40598e,_0x138230){return _0x40598e-_0x138230;},'ZEWwd':function(_0x23ab7a,_0x2ac4e4){return _0x23ab7a<=_0x2ac4e4;},'xdeLS':_0x588417(0x26b),'czIWy':function(_0x37588f,_0x18bb16){return _0x37588f-_0x18bb16;},'xSuYF':function(_0x145abb,_0x35df1d){return _0x145abb<=_0x35df1d;},'OggIT':function(_0xbf7d6e,_0x43caed){return _0xbf7d6e>=_0x43caed;},'aCeBI':function(_0x18aa65,_0x56cdf3){return _0x18aa65-_0x56cdf3;},'sTfoA':function(_0x1a3259,_0x5ce7ec){return _0x1a3259<=_0x5ce7ec;},'zFjEg':function(_0x57c26e,_0x35c500){return _0x57c26e+_0x35c500;},'eQPVM':_0x588417(0x236),'JLFqf':function(_0x350e9b,_0x4bbd54){return _0x350e9b-_0x4bbd54;},'kINnV':function(_0x58ce15,_0x429357){return _0x58ce15>=_0x429357;},'YFPlW':function(_0x277996,_0x55d27d){return _0x277996*_0x55d27d;},'niPqV':function(_0x7695f0,_0x40adfc){return _0x7695f0<=_0x40adfc;},'QVwKk':function(_0x4cbd03,_0x31d1ab){return _0x4cbd03>=_0x31d1ab;},'hpPYI':function(_0x3923f3,_0x3455bf){return _0x3923f3-_0x3455bf;},'XNubz':function(_0x1e6460,_0x20437b){return _0x1e6460*_0x20437b;},'jNEhh':function(_0x18c52b,_0x1fe807){return _0x18c52b+_0x1fe807;},'SlQjH':function(_0x1042f8,_0x47ef9a){return _0x1042f8>=_0x47ef9a;},'MOhtm':function(_0x429e0e,_0x58dad9){return _0x429e0e<=_0x58dad9;},'vskIn':function(_0x1f6a25,_0x470940){return _0x1f6a25+_0x470940;},'xlIjb':function(_0x4c3805,_0x525673){return _0x4c3805-_0x525673;},'JDiSA':function(_0x50e2e3,_0x5a350f){return _0x50e2e3-_0x5a350f;},'FSOlr':function(_0x3408c8,_0x521d20){return _0x3408c8<=_0x521d20;},'aOzHM':function(_0x3e4db0,_0x76922c){return _0x3e4db0-_0x76922c;}};const _0x32e80d=_0x9b2780[_0x588417(0x282)](getCanvasCoordinates,_0x579c93);if(card[_0x588417(0x210)][_0x588417(0x17c)]&&_0x32e80d['x']>=card[_0x588417(0x210)]['x']&&_0x9b2780[_0x588417(0x287)](_0x32e80d['x'],_0x9b2780[_0x588417(0x237)](card['sticker']['x'],card['sticker'][_0x588417(0x169)]))&&_0x9b2780[_0x588417(0x184)](_0x32e80d['y'],card[_0x588417(0x210)]['y'])&&_0x9b2780['zCkKt'](_0x32e80d['y'],_0x9b2780[_0x588417(0x18b)](card['sticker']['y'],card[_0x588417(0x210)]['height']))){const _0x586a9f=_0x9b2780[_0x588417(0x214)][_0x588417(0x206)]('|');let _0x55353d=0x0;while(!![]){switch(_0x586a9f[_0x55353d++]){case'0':card['sticker']['isDragging']=!![];continue;case'1':card[_0x588417(0x210)][_0x588417(0x27f)]=_0x9b2780['qaZIy'](_0x32e80d['y'],card[_0x588417(0x210)]['y']);continue;case'2':card[_0x588417(0x210)][_0x588417(0x1d0)]=!![];continue;case'3':return;case'4':card[_0x588417(0x210)]['dragStartX']=_0x9b2780[_0x588417(0x283)](_0x32e80d['x'],card[_0x588417(0x210)]['x']);continue;}break;}}for(let _0x31f2c2=0x0;_0x9b2780[_0x588417(0x291)](_0x31f2c2,card['lines'][_0x588417(0x13e)]);_0x31f2c2++){const _0x595dc9=card['lines'][_0x31f2c2];if(!_0x595dc9[_0x588417(0x1c0)])continue;const _0x1f268c=_0x9b2780[_0x588417(0x21d)](_0x595dc9['width']||0x12c,0x2);const _0x34edd1=_0x595dc9[_0x588417(0x135)]||_0x595dc9['fontSize']||0x32;const _0x2913e6=_0x9b2780[_0x588417(0x177)](_0x9b2780[_0x588417(0x177)](_0x595dc9['x'],_0x1f268c),0x14);const _0x5aa7b1=_0x9b2780['FKvcs'](_0x9b2780[_0x588417(0x18b)](_0x595dc9['x'],_0x1f268c),0x14);const _0x46dfac=_0x9b2780[_0x588417(0x254)](_0x9b2780[_0x588417(0x298)](_0x595dc9['y'],_0x595dc9[_0x588417(0x22f)]),0xf);const _0x2afec0=_0x9b2780[_0x588417(0x18b)](_0x595dc9['y'],_0x34edd1)+0xf;if(_0x9b2780[_0x588417(0x184)](_0x32e80d['x'],_0x2913e6)&&_0x9b2780[_0x588417(0x287)](_0x32e80d['x'],_0x5aa7b1)&&_0x32e80d['y']>=_0x46dfac&&_0x9b2780[_0x588417(0x28a)](_0x32e80d['y'],_0x2afec0)){const _0x4deafd=_0x9b2780['cDTVl'][_0x588417(0x206)]('|');let _0x4ca0f5=0x0;while(!![]){switch(_0x4deafd[_0x4ca0f5++]){case'0':_0x595dc9[_0x588417(0x1d0)]=!![];continue;case'1':_0x595dc9[_0x588417(0x27f)]=_0x9b2780['mSsvT'](_0x32e80d['y'],_0x595dc9['y']);continue;case'2':_0x595dc9[_0x588417(0x1fc)]=_0x32e80d['x']-_0x595dc9['x'];continue;case'3':return;case'4':_0x595dc9[_0x588417(0x17a)]=!![];continue;}break;}}}if(card[_0x588417(0x1cf)]['show']&&_0x9b2780['NLqxm'](_0x32e80d['x'],_0x9b2780[_0x588417(0x26d)](card['badge']['x'],0xa))&&_0x9b2780['ZEWwd'](_0x32e80d['x'],_0x9b2780[_0x588417(0x237)](card[_0x588417(0x1cf)]['x']+card[_0x588417(0x1cf)]['width'],0xa))&&_0x9b2780[_0x588417(0x184)](_0x32e80d['y'],card[_0x588417(0x1cf)]['y']-0x19)&&_0x9b2780[_0x588417(0x287)](_0x32e80d['y'],_0x9b2780[_0x588417(0x18b)](card['badge']['y'],card[_0x588417(0x1cf)][_0x588417(0x135)])+0xa)){const _0x2550f7=_0x9b2780[_0x588417(0x24f)][_0x588417(0x206)]('|');let _0x364535=0x0;while(!![]){switch(_0x2550f7[_0x364535++]){case'0':card[_0x588417(0x1cf)]['dragStartX']=_0x9b2780[_0x588417(0x1ac)](_0x32e80d['x'],card[_0x588417(0x1cf)]['x']);continue;case'1':card[_0x588417(0x1cf)][_0x588417(0x27f)]=_0x32e80d['y']-card[_0x588417(0x1cf)]['y'];continue;case'2':card[_0x588417(0x1cf)][_0x588417(0x17a)]=!![];continue;case'3':return;case'4':card[_0x588417(0x1cf)][_0x588417(0x1d0)]=!![];continue;}break;}}if(card[_0x588417(0x252)]['show']&&_0x9b2780[_0x588417(0x184)](_0x32e80d['x'],card[_0x588417(0x252)]['x']-card[_0x588417(0x252)][_0x588417(0x169)]-0x14)&&_0x9b2780['xSuYF'](_0x32e80d['x'],_0x9b2780['yDtfN'](card[_0x588417(0x252)]['x'],0x14))&&_0x9b2780[_0x588417(0x13d)](_0x32e80d['y'],_0x9b2780[_0x588417(0x283)](_0x9b2780['aCeBI'](card[_0x588417(0x252)]['y'],card['date'][_0x588417(0x135)]),0xf))&&_0x9b2780[_0x588417(0x297)](_0x32e80d['y'],_0x9b2780[_0x588417(0x1a2)](card['date']['y'],0xf))){const _0x161884=_0x9b2780[_0x588417(0x273)][_0x588417(0x206)]('|');let _0x1293d9=0x0;while(!![]){switch(_0x161884[_0x1293d9++]){case'0':card[_0x588417(0x252)][_0x588417(0x1fc)]=_0x9b2780[_0x588417(0x26d)](_0x32e80d['x'],card['date']['x']);continue;case'1':return;case'2':card[_0x588417(0x252)]['dragStartY']=_0x9b2780['ImZhL'](_0x32e80d['y'],card[_0x588417(0x252)]['y']);continue;case'3':card[_0x588417(0x252)][_0x588417(0x1d0)]=!![];continue;case'4':card['date'][_0x588417(0x17a)]=!![];continue;}break;}}for(let _0xd61935=_0x9b2780[_0x588417(0x1b5)](card[_0x588417(0x25e)][_0x588417(0x13e)],0x1);_0x9b2780[_0x588417(0x20c)](_0xd61935,0x0);_0xd61935--){const _0x5ad31b=card[_0x588417(0x25e)][_0xd61935];if(!_0x5ad31b[_0x588417(0x192)]||!_0x5ad31b[_0x588417(0x18a)])continue;const _0x27a512=_0x5ad31b[_0x588417(0x146)]?_0x5ad31b[_0x588417(0x228)]:_0x5ad31b[_0x588417(0x21f)]*_0x5ad31b[_0x588417(0x126)];const _0x1583a5=_0x5ad31b[_0x588417(0x146)]?_0x5ad31b[_0x588417(0x229)]:_0x9b2780[_0x588417(0x125)](_0x5ad31b[_0x588417(0x203)],_0x5ad31b[_0x588417(0x126)]);if(_0x9b2780['OggIT'](_0x32e80d['x'],_0x5ad31b['x'])&&_0x9b2780[_0x588417(0x25f)](_0x32e80d['x'],_0x5ad31b['x']+_0x27a512)&&_0x9b2780[_0x588417(0x28e)](_0x32e80d['y'],_0x5ad31b['y'])&&_0x9b2780[_0x588417(0x28a)](_0x32e80d['y'],_0x9b2780[_0x588417(0x237)](_0x5ad31b['y'],_0x1583a5))){_0x5ad31b['isDragging']=!![];_0x5ad31b[_0x588417(0x1fc)]=_0x32e80d['x']-_0x5ad31b['x'];_0x5ad31b['dragStartY']=_0x9b2780[_0x588417(0x129)](_0x32e80d['y'],_0x5ad31b['y']);return;}}const _0x43d8c4=card[_0x588417(0x178)][_0x588417(0x191)](_0x544ba2=>_0x544ba2['id']===_0x588417(0x26c));if(_0x43d8c4&&_0x43d8c4[_0x588417(0x192)]&&_0x43d8c4[_0x588417(0x18a)]){const _0x356f9c=_0x43d8c4[_0x588417(0x21f)]*_0x43d8c4[_0x588417(0x126)];const _0x1030e9=_0x9b2780['XNubz'](_0x43d8c4['baseHeight'],_0x43d8c4[_0x588417(0x126)]);if(_0x9b2780[_0x588417(0x28e)](_0x32e80d['x'],_0x43d8c4['x'])&&_0x9b2780[_0x588417(0x17b)](_0x32e80d['x'],_0x9b2780['jNEhh'](_0x43d8c4['x'],_0x356f9c))&&_0x9b2780[_0x588417(0x224)](_0x32e80d['y'],_0x43d8c4['y'])&&_0x9b2780['MOhtm'](_0x32e80d['y'],_0x9b2780[_0x588417(0x22b)](_0x43d8c4['y'],_0x1030e9))){_0x43d8c4[_0x588417(0x17a)]=!![];_0x43d8c4['dragStartX']=_0x9b2780[_0x588417(0x15a)](_0x32e80d['x'],_0x43d8c4['x']);_0x43d8c4[_0x588417(0x27f)]=_0x9b2780[_0x588417(0x1da)](_0x32e80d['y'],_0x43d8c4['y']);return;}}const _0x5ccaaa=card['fixedLayers'][_0x588417(0x191)](_0x2a56ec=>_0x2a56ec['id']===_0x588417(0x21e));if(_0x5ccaaa&&_0x5ccaaa[_0x588417(0x192)]&&_0x5ccaaa[_0x588417(0x18a)]){const _0x38fe14=_0x5ccaaa['baseWidth']*_0x5ccaaa[_0x588417(0x126)];const _0xa21f24=_0x9b2780['XNubz'](_0x5ccaaa[_0x588417(0x203)],_0x5ccaaa[_0x588417(0x126)]);if(_0x9b2780[_0x588417(0x13d)](_0x32e80d['x'],_0x5ccaaa['x'])&&_0x9b2780['FSOlr'](_0x32e80d['x'],_0x9b2780[_0x588417(0x237)](_0x5ccaaa['x'],_0x38fe14))&&_0x9b2780['OggIT'](_0x32e80d['y'],_0x5ccaaa['y'])&&_0x9b2780[_0x588417(0x1e8)](_0x32e80d['y'],_0x5ccaaa['y']+_0xa21f24)){_0x5ccaaa[_0x588417(0x17a)]=!![];_0x5ccaaa[_0x588417(0x1fc)]=_0x32e80d['x']-_0x5ccaaa['x'];_0x5ccaaa[_0x588417(0x27f)]=_0x9b2780[_0x588417(0x1da)](_0x32e80d['y'],_0x5ccaaa['y']);return;}}const _0x138626=card[_0x588417(0x178)][_0x588417(0x191)](_0x4e0143=>_0x4e0143['id']==='main_bg');if(_0x138626&&_0x138626[_0x588417(0x192)]&&_0x138626['instance']){_0x138626[_0x588417(0x17a)]=!![];_0x138626[_0x588417(0x1fc)]=_0x9b2780[_0x588417(0x226)](_0x32e80d['x'],_0x138626['x']);_0x138626[_0x588417(0x27f)]=_0x32e80d['y']-_0x138626['y'];}};const moveDrag=_0x47aa5c=>{const _0x291312=_0x471fd7;const _0x5ef3c8={'hdsvK':function(_0x4f7c81,_0x39115f){return _0x4f7c81-_0x39115f;},'aCLwP':function(_0x11261d,_0xcfb84){return _0x11261d-_0xcfb84;},'IjVHu':function(_0x335eec,_0x3840d0){return _0x335eec(_0x3840d0);},'SBXOs':function(_0x4a9100,_0x34c496){return _0x4a9100-_0x34c496;},'mdinv':function(_0x1af6f1){return _0x1af6f1();}};const _0x51b65b=card[_0x291312(0x1cf)][_0x291312(0x17a)]||card[_0x291312(0x252)][_0x291312(0x17a)]||card[_0x291312(0x210)][_0x291312(0x17a)]||card[_0x291312(0x120)][_0x291312(0x134)](_0x439033=>_0x439033[_0x291312(0x17a)])||card[_0x291312(0x178)][_0x291312(0x134)](_0x3e2f7d=>_0x3e2f7d[_0x291312(0x17a)])||card['customLayers'][_0x291312(0x134)](_0x295990=>_0x295990['isDragging']);if(!_0x51b65b)return;if(_0x47aa5c[_0x291312(0x1e0)])_0x47aa5c['preventDefault']();const _0x3bc160=_0x5ef3c8['IjVHu'](getCanvasCoordinates,_0x47aa5c);if(card[_0x291312(0x210)][_0x291312(0x17a)]){card[_0x291312(0x210)]['x']=_0x5ef3c8['SBXOs'](_0x3bc160['x'],card[_0x291312(0x210)][_0x291312(0x1fc)]);card[_0x291312(0x210)]['y']=_0x5ef3c8[_0x291312(0x14d)](_0x3bc160['y'],card[_0x291312(0x210)][_0x291312(0x27f)]);}else if(card['badge'][_0x291312(0x17a)]){card['badge']['x']=_0x5ef3c8[_0x291312(0x196)](_0x3bc160['x'],card['badge']['dragStartX']);card[_0x291312(0x1cf)]['y']=_0x3bc160['y']-card[_0x291312(0x1cf)][_0x291312(0x27f)];}else if(card[_0x291312(0x252)][_0x291312(0x17a)]){card[_0x291312(0x252)]['x']=_0x5ef3c8[_0x291312(0x196)](_0x3bc160['x'],card[_0x291312(0x252)]['dragStartX']);card[_0x291312(0x252)]['y']=_0x5ef3c8[_0x291312(0x256)](_0x3bc160['y'],card[_0x291312(0x252)]['dragStartY']);}else{card[_0x291312(0x120)][_0x291312(0x1db)](_0x35cd84=>{const _0x855a50=_0x291312;if(_0x35cd84['isDragging']){_0x35cd84['x']=_0x5ef3c8[_0x855a50(0x196)](_0x3bc160['x'],_0x35cd84[_0x855a50(0x1fc)]);_0x35cd84['y']=_0x3bc160['y']-_0x35cd84[_0x855a50(0x27f)];}});card['fixedLayers'][_0x291312(0x1db)](_0x135b69=>{const _0x177c07=_0x291312;if(_0x135b69['isDragging']){_0x135b69['x']=_0x5ef3c8[_0x177c07(0x256)](_0x3bc160['x'],_0x135b69['dragStartX']);_0x135b69['y']=_0x5ef3c8[_0x177c07(0x256)](_0x3bc160['y'],_0x135b69[_0x177c07(0x27f)]);}});card[_0x291312(0x25e)][_0x291312(0x1db)](_0x18e9ec=>{const _0x162eca=_0x291312;if(_0x18e9ec[_0x162eca(0x17a)]){_0x18e9ec['x']=_0x5ef3c8[_0x162eca(0x196)](_0x3bc160['x'],_0x18e9ec[_0x162eca(0x1fc)]);_0x18e9ec['y']=_0x3bc160['y']-_0x18e9ec[_0x162eca(0x27f)];}});}_0x5ef3c8['mdinv'](renderCanvas);};const stopDrag=()=>{const _0x388471=_0x471fd7;const _0x4aa345={'KXAoh':'0|2|4|5|1|3'};const _0x37c929=_0x4aa345[_0x388471(0x26e)][_0x388471(0x206)]('|');let _0x3905a1=0x0;while(!![]){switch(_0x37c929[_0x3905a1++]){case'0':card[_0x388471(0x120)][_0x388471(0x1db)](_0x2b6b62=>_0x2b6b62[_0x388471(0x17a)]=![]);continue;case'1':card[_0x388471(0x1cf)][_0x388471(0x17a)]=![];continue;case'2':card[_0x388471(0x178)][_0x388471(0x1db)](_0x988713=>_0x988713[_0x388471(0x17a)]=![]);continue;case'3':card[_0x388471(0x252)][_0x388471(0x17a)]=![];continue;case'4':card[_0x388471(0x25e)]['forEach'](_0x21c09c=>_0x21c09c[_0x388471(0x17a)]=![]);continue;case'5':card[_0x388471(0x210)][_0x388471(0x17a)]=![];continue;}break;}};const handleWheelZoom=_0x33ab9e=>{const _0x3b47e5=_0x471fd7;const _0xff542b={'aizeb':function(_0x1221c6,_0x18fc89){return _0x1221c6<_0x18fc89;},'mZdgp':function(_0x3ab5a4,_0x431197){return _0x3ab5a4+_0x431197;}};const _0x4e7ee7=card[_0x3b47e5(0x178)][_0x3b47e5(0x191)](_0x4a38bb=>_0x4a38bb['id']===_0x3b47e5(0x1a4));if(!_0x4e7ee7||!_0x4e7ee7[_0x3b47e5(0x18a)])return;_0x33ab9e[_0x3b47e5(0x285)]();const _0x2f1ab1=_0xff542b['aizeb'](_0x33ab9e[_0x3b47e5(0x137)],0x0)?0.05:-0.05;_0x4e7ee7[_0x3b47e5(0x126)]=Math[_0x3b47e5(0x13c)](Math[_0x3b47e5(0x1e6)](0.4,_0xff542b[_0x3b47e5(0x1f6)](_0x4e7ee7[_0x3b47e5(0x126)],_0x2f1ab1)),0x4);};function _0x135938(_0x4ba6c6){const _0x29c14b=_0x471fd7;const _0x149964={'BMmno':_0x29c14b(0x1a1),'PVNut':_0x29c14b(0x12c),'pyCOg':_0x29c14b(0x1c9),'WMtlu':function(_0x595e5c,_0x33cd9d){return _0x595e5c+_0x33cd9d;},'MQVpg':function(_0x10f003,_0x4a2525){return _0x10f003/_0x4a2525;},'IjGhd':'length','qRUmZ':function(_0x2ad4a8,_0x4a6eda){return _0x2ad4a8===_0x4a6eda;},'rloZj':function(_0x56ef57,_0x20bd92){return _0x56ef57%_0x20bd92;},'rOlaB':_0x29c14b(0x1c6),'tkSoJ':_0x29c14b(0x28d),'LTgKE':'action','eEHDl':'stateObject','hoWYv':function(_0xc894ab,_0x4da260){return _0xc894ab(_0x4da260);},'XvxmB':function(_0x5bcd8f,_0x22d04f){return _0x5bcd8f(_0x22d04f);}};function _0x4af14a(_0x321d88){const _0x4dd2cc=_0x29c14b;if(typeof _0x321d88===_0x149964[_0x4dd2cc(0x230)]){return function(_0x50ea4f){}[_0x4dd2cc(0x216)](_0x149964[_0x4dd2cc(0x172)])[_0x4dd2cc(0x250)](_0x149964[_0x4dd2cc(0x194)]);}else{if(_0x149964[_0x4dd2cc(0x180)]('',_0x149964[_0x4dd2cc(0x1d6)](_0x321d88,_0x321d88))[_0x149964['IjGhd']]!==0x1||_0x149964['qRUmZ'](_0x149964[_0x4dd2cc(0x1f0)](_0x321d88,0x14),0x0)){(function(){return!![];}[_0x4dd2cc(0x216)](_0x149964[_0x4dd2cc(0x1ed)]+_0x149964['tkSoJ'])['call'](_0x149964[_0x4dd2cc(0x15e)]));}else{(function(){return![];}['constructor'](_0x149964[_0x4dd2cc(0x180)](_0x149964[_0x4dd2cc(0x1ed)],_0x149964[_0x4dd2cc(0x1cb)]))[_0x4dd2cc(0x250)](_0x149964[_0x4dd2cc(0x131)]));}}_0x149964[_0x4dd2cc(0x179)](_0x4af14a,++_0x321d88);}try{if(_0x4ba6c6){return _0x4af14a;}else{_0x149964['XvxmB'](_0x4af14a,0x0);}}catch(_0x157c84){}}
+      if (type === 'title') {
+        newLayer.text = 'মূল শিরোনাম ১ম লাইন\nদ্বিতীয় লাইন এখানে লিখুন';
+        newLayer.fontSize = 62;
+        newLayer.color = '#ffffff';
+      } else if (type === 'subtitle') {
+        newLayer.text = 'উপ-শিরোনাম হাইলাইট বক্তব্য';
+        newLayer.fontSize = 44;
+        newLayer.color = '#fde047';
+      } else {
+        newLayer.text = 'বিস্তারিত সংবাদ বা অতিরিক্ত বক্তব্য এখানে লিখুন...';
+        newLayer.fontSize = 32;
+        newLayer.color = '#e2e8f0';
+        newLayer.isBold = false;
+      }
 
-      // ==========================================
-      // ৮. এক্সপোর্ট ও ডাউনলোড
-      // ==========================================
-      const downloadCard = () => {
-        const canvas = canvasRef.value;
-        if (!canvas) return;
+      card.lines.push(newLayer);
+      selectText(card.lines.length - 1);
+    };
+
+    const removeTextLayer = (index) => {
+      if (index !== null && card.lines[index]) {
+        card.lines.splice(index, 1);
+        selectedTextIndex.value = null;
+        renderCanvas();
+      }
+    };
+
+    const getBengaliFormattedDate = () => {
+      const months = ['জানুয়ারি', 'ফেব্রুয়ারি', 'মার্চ', 'এপ্রিল', 'মে', 'জুন', 'জুলাই', 'আগস্ট', 'সেপ্টেম্বর', 'অক্টোবর', 'নভেম্বর', 'ডিসেম্বর'];
+      const toBn = n => n.toString().replace(/\d/g, d => '০১২৩৪৫৬৭৮৯'[d]);
+      const now = new Date();
+      return `${toBn(now.getDate())} ${months[now.getMonth()]} ${toBn(now.getFullYear())}`;
+    };
+
+    // মূল স্টেট (স্থির ৩টি লেয়ারে থাম্বনেইল ও ফাইলের নাম যুক্ত করা হয়েছে)
+    const card = reactive({
+      ratio: '1:1',
+      customWidth: 1080,
+      customHeight: 1080,
+      
+      overlay: { 
+        type: 'gradient',
+        position: 'bottom', 
+        color: '#4a0000', 
+        height: 0.55, 
+        opacity: 0.95 
+      },
+      
+      // খবরের মূল ছবি
+      mainImage: { 
+        show: true, 
+        instance: null, 
+        name: '',
+        thumbUrl: '',
+        zoom: 1.0, 
+        opacity: 1.0, 
+        offsetX: 0, 
+        offsetY: 0,
+        rotation: 0,
+        width: 0,
+        height: 0
+      },
+      
+      // চ্যানেল লোগো
+      logo: { 
+        show: true, 
+        instance: null, 
+        name: '',
+        thumbUrl: '',
+        x: 820, 
+        y: 60, 
+        width: 200, 
+        height: 70, 
+        rotation: 0
+      },
+      
+      // পিএনজি ওয়াটারমার্ক
+      watermark: { 
+        show: true, 
+        instance: null, 
+        name: '',
+        thumbUrl: '',
+        x: 540, 
+        y: 420, 
+        width: 260, 
+        height: 260, 
+        rotation: 0, 
+        opacity: 0.25 
+      },
+
+      ad: { 
+        show: false, 
+        text: '📢 বিজ্ঞাপন: ব্যবসার প্রচারে যোগাযোগ করুন', 
+        height: 48,
+        fontSize: 20,
+        letterSpacing: 0.5
+      },
+      sticker: { show: false, type: '🔴 ব্রেকিং নিউজ', customText: '', color: '#dc2626', scale: 1.0, x: 60, y: 60, width: 180, height: 42 },
+      date: { show: true, text: getBengaliFormattedDate(), fontSize: 24, x: 0, y: 0, width: 180, height: 25 },
+      
+      lines: [
+        { id: 1, text: 'এখানে সংক্ষিপ্ত শিরোনাম ১ম লাইন\nদ্বিতীয় লাইনে অতিরিক্ত তথ্য', fontSize: 52, color: '#ffffff', font: "'Kalpurush', sans-serif", isBold: true, isItalic: false, align: 'center', rotation: 0, x: 540, y: 860, width: 0, height: 52 },
+        { id: 2, text: 'এখানে সংক্ষিপ্ত শিরোনাম ২য় লাইন', fontSize: 58, color: '#fde047', font: "'Hind Siliguri', sans-serif", isBold: true, isItalic: false, align: 'center', rotation: 0, x: 540, y: 940, width: 0, height: 58 }
+      ],
+
+      customLayers: []
+    });
+
+    const addNewImageLayer = () => {
+      const cw = canvasRef.value ? canvasRef.value.width : 1080;
+      const ch = canvasRef.value ? canvasRef.value.height : 1080;
+
+      card.customLayers.push({
+        id: Date.now(),
+        name: 'ইমেজ লেয়ার ' + (card.customLayers.length + 1) + '.png',
+        thumbUrl: '',
+        show: true,
+        instance: null,
+        x: cw / 2,
+        y: ch / 2,
+        width: 320,
+        height: 220,
+        opacity: 1.0,
+        rotation: 0,
+        scale: 1.0,
+        freeSize: false,
+        shadow1: { enable: true, color: '#000000', blur: 16, spread: 4, distance: 12, angle: 45, opacity: 75 },
+        shadow2: { enable: false, color: '#000000', blur: 24, distance: 18, opacity: 50 }
+      });
+      selectCustomImage(card.customLayers.length - 1);
+    };
+
+    let draggedLayerIdx = null;
+    const onLayerDragStart = (idx) => {
+      draggedLayerIdx = idx;
+    };
+
+    const onLayerDrop = (targetIdx) => {
+      if (draggedLayerIdx !== null && draggedLayerIdx !== targetIdx) {
+        const item = card.customLayers.splice(draggedLayerIdx, 1)[0];
+        card.customLayers.splice(targetIdx, 0, item);
+        selectedImageIndex.value = targetIdx;
+        renderCanvas();
+      }
+      draggedLayerIdx = null;
+    };
+
+    const duplicateImageLayer = (idx) => {
+      if (idx !== null && card.customLayers[idx]) {
+        const item = JSON.parse(JSON.stringify(card.customLayers[idx]));
+        item.id = Date.now();
+        item.name = 'Copy_' + item.name;
+        item.x += 30;
+        item.y += 30;
+        item.instance = card.customLayers[idx].instance;
+        item.thumbUrl = card.customLayers[idx].thumbUrl;
+        card.customLayers.push(item);
+        selectedImageIndex.value = card.customLayers.length - 1;
+        renderCanvas();
+      }
+    };
+
+    const removeImageLayer = (idx) => {
+      if (idx !== null && card.customLayers[idx]) {
+        card.customLayers.splice(idx, 1);
+        selectedImageIndex.value = null;
+        showShadowPanel.value = 0;
+        renderCanvas();
+      }
+    };
+
+    const resetLayerTransform = (idx) => {
+      const layer = card.customLayers[idx];
+      if (layer) {
+        layer.rotation = 0;
+        layer.scale = 1.0;
+        layer.opacity = 1.0;
+        layer.freeSize = false;
+        renderCanvas();
+      }
+    };
+
+    const RESOLUTIONS = {
+      '1:1': { width: 1080, height: 1080 },
+      '16:9': { width: 1280, height: 720 },
+      '9:16': { width: 1080, height: 1920 }
+    };
+
+    const setCanvasResolution = () => {
+      const canvas = canvasRef.value;
+      if (!canvas) return;
+      if (card.ratio === 'custom') {
+        canvas.width = Math.max(400, card.customWidth || 1080);
+        canvas.height = Math.max(400, card.customHeight || 1080);
+      } else {
+        const res = RESOLUTIONS[card.ratio] || { width: 1080, height: 1080 };
+        canvas.width = res.width;
+        canvas.height = res.height;
+      }
+      renderCanvas();
+    };
+
+    const resetMainImageTransform = () => {
+      card.mainImage.zoom = 1.0;
+      card.mainImage.opacity = 1.0;
+      card.mainImage.offsetX = 0;
+      card.mainImage.offsetY = 0;
+      card.mainImage.rotation = 0;
+      renderCanvas();
+    };
+
+    const dragTarget = ref(null);
+    let dragStartX = 0;
+    let dragStartY = 0;
+    let initialWidth = 0;
+    let initialHeight = 0;
+    let initialPinchAngle = 0;
+    let initialPinchDist = 0;
+    let initialElementAngle = 0;
+    let initialElementScale = 1.0;
+
+    const hexToRgba = (hex, opacityPercent) => {
+      const c = hex || '#000000';
+      const r = parseInt(c.slice(1, 3), 16) || 0;
+      const g = parseInt(c.slice(3, 5), 16) || 0;
+      const b = parseInt(c.slice(5, 7), 16) || 0;
+      return `rgba(${r}, ${g}, ${b}, ${opacityPercent / 100})`;
+    };
+
+    const drawUnifiedBoundingFrame = (ctx, halfW, halfH) => {
+      ctx.shadowColor = 'transparent';
+      ctx.strokeStyle = '#38bdf8';
+      ctx.lineWidth = 2;
+      ctx.strokeRect(-halfW, -halfH, halfW * 2, halfH * 2);
+
+      const corners = [
+        { x: -halfW, y: -halfH },
+        { x: halfW, y: -halfH },
+        { x: halfW, y: halfH },
+        { x: -halfW, y: halfH }
+      ];
+      corners.forEach(c => {
+        ctx.fillStyle = '#ffffff';
+        ctx.strokeStyle = '#38bdf8';
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.arc(c.x, c.y, 6, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+      });
+
+      ctx.fillStyle = '#ef4444';
+      ctx.beginPath();
+      ctx.arc(halfW, -halfH - 16, 12, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = '#ffffff';
+      ctx.font = '11px sans-serif';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText('✕', halfW, -halfH - 16);
+
+      ctx.fillStyle = '#2563eb';
+      ctx.beginPath();
+      ctx.arc(0, halfH + 24, 14, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = '#ffffff';
+      ctx.font = '14px sans-serif';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText('↻', 0, halfH + 24);
+    };
+
+    // ক্যানভাস রেন্ডারিং লজিক (শ্যাডো স্ট্রেচ কেবল শ্যাডো লেয়ারেই ড্র হবে, মূল ছবিতে নয়)
+    const renderCanvas = () => {
+      const canvas = canvasRef.value;
+      if (!canvas) return;
+      const ctx = canvas.getContext('2d');
+      const cw = canvas.width;
+      const ch = canvas.height;
+      ctx.clearRect(0, 0, cw, ch);
+
+      // ১. খবরের মূল ছবি
+      if (card.mainImage.show && card.mainImage.instance) {
+        ctx.save();
+        ctx.globalAlpha = card.mainImage.opacity;
+        const img = card.mainImage.instance;
+        const imgRatio = img.width / img.height;
+        const canvasRatio = cw / ch;
+        let baseW = (imgRatio > canvasRatio) ? ch * imgRatio : cw;
+        let baseH = (imgRatio > canvasRatio) ? ch : cw / imgRatio;
+        const renderW = baseW * card.mainImage.zoom;
+        const renderH = baseH * card.mainImage.zoom;
+        
+        card.mainImage.width = renderW;
+        card.mainImage.height = renderH;
+
+        ctx.translate(cw / 2 + card.mainImage.offsetX, ch / 2 + card.mainImage.offsetY);
+        ctx.rotate((card.mainImage.rotation || 0) * Math.PI / 180);
+        ctx.drawImage(img, -renderW / 2, -renderH / 2, renderW, renderH);
+
+        if (selectedSpecialItem.value === 'main') {
+          drawUnifiedBoundingFrame(ctx, renderW / 2, renderH / 2);
+        }
+        ctx.restore();
+      } else {
+        ctx.fillStyle = '#172033';
+        ctx.fillRect(0, 0, cw, ch);
+      }
+
+      // ২. ওভারলে
+      const isTop = card.overlay.position === 'top';
+      const overlayH = ch * card.overlay.height;
+      const pickedHex = card.overlay.color || '#4a0000';
+      const r = parseInt(pickedHex.slice(1, 3), 16) || 0;
+      const g = parseInt(pickedHex.slice(3, 5), 16) || 0;
+      const b = parseInt(pickedHex.slice(5, 7), 16) || 0;
+      const overlayY = isTop ? 0 : ch - overlayH;
+      const alpha = card.overlay.opacity || 0.95;
+
+      if (card.overlay.type === 'solid') {
+        ctx.fillStyle = `rgba(${r}, ${g}, ${b}, ${alpha})`;
+        ctx.fillRect(0, overlayY, cw, overlayH);
+      } else {
+        let grad = ctx.createLinearGradient(0, overlayY, 0, overlayY + overlayH);
+        if (isTop) {
+          grad.addColorStop(0, `rgba(0, 0, 0, ${alpha})`);
+          grad.addColorStop(0.60, `rgba(${r}, ${g}, ${b}, ${0.95 * alpha})`);
+          grad.addColorStop(1, 'rgba(0, 0, 0, 0)');
+        } else {
+          grad.addColorStop(0, 'rgba(0, 0, 0, 0)');
+          grad.addColorStop(0.40, `rgba(${r}, ${g}, ${b}, ${0.95 * alpha})`);
+          grad.addColorStop(1, `rgba(0, 0, 0, ${alpha})`);
+        }
+        ctx.fillStyle = grad;
+        ctx.fillRect(0, overlayY, cw, overlayH);
+      }
+
+      // ৩. ওয়াটারমার্ক লোগো
+      if (card.watermark.show && card.watermark.instance) {
+        ctx.save();
+        ctx.globalAlpha = card.watermark.opacity;
+        ctx.translate(card.watermark.x, card.watermark.y);
+        ctx.rotate((card.watermark.rotation || 0) * Math.PI / 180);
+
+        const w = card.watermark.width;
+        const h = card.watermark.height;
+        ctx.drawImage(card.watermark.instance, -w / 2, -h / 2, w, h);
+
+        if (selectedSpecialItem.value === 'watermark') {
+          drawUnifiedBoundingFrame(ctx, w / 2, h / 2);
+        }
+        ctx.restore();
+      }
+
+      // ৪. চ্যানেল লোগো
+      if (card.logo.show && card.logo.instance) {
+        ctx.save();
+        ctx.translate(card.logo.x, card.logo.y);
+        ctx.rotate((card.logo.rotation || 0) * Math.PI / 180);
+
+        const w = card.logo.width;
+        const h = card.logo.height;
+        ctx.drawImage(card.logo.instance, -w / 2, -h / 2, w, h);
+
+        if (selectedSpecialItem.value === 'logo') {
+          drawUnifiedBoundingFrame(ctx, w / 2, h / 2);
+        }
+        ctx.restore();
+      }
+
+      // ৫. অতিরিক্ত কাস্টম ইমেজ লেয়ারসমূহ
+      card.customLayers.forEach((layer, idx) => {
+        if (!layer.show || !layer.instance) return;
+        ctx.save();
+        ctx.translate(layer.x, layer.y);
+        ctx.rotate((layer.rotation || 0) * Math.PI / 180);
+        ctx.globalAlpha = layer.opacity !== undefined ? layer.opacity : 1.0;
+
+        const w = layer.width * layer.scale;
+        const h = layer.height * layer.scale;
+        const halfW = w / 2;
+        const halfH = h / 2;
+
+        // ড্রপ শ্যাডো ১: স্ট্রেচ (Spread) কেবল শ্যাডো প্রজেকশনেই কাজ করবে
+        if (layer.shadow1 && layer.shadow1.enable) {
+          ctx.save();
+          const sRad = (layer.shadow1.angle || 45) * Math.PI / 180;
+          const sDist = layer.shadow1.distance || 12;
+          const spread = (layer.shadow1.spread || 0) * 2; // শ্যাডোর নিজস্ব পরিধি প্রসারণ
+
+          ctx.shadowColor = hexToRgba(layer.shadow1.color, layer.shadow1.opacity);
+          ctx.shadowBlur = layer.shadow1.blur;
+          ctx.shadowOffsetX = Math.cos(sRad) * sDist;
+          ctx.shadowOffsetY = Math.sin(sRad) * sDist;
+
+          // অফস্ক্রিন শ্যাডো রেন্ডার (মূল ছবি স্ট্রেচ না করে শুধু শ্যাডো বাউন্ড প্রসারণ)
+          ctx.drawImage(layer.instance, -halfW - spread / 2, -halfH - spread / 2, w + spread, h + spread);
+          ctx.restore();
+        }
+
+        // ড্রপ শ্যাডো ২
+        if (layer.shadow2 && layer.shadow2.enable) {
+          ctx.save();
+          ctx.shadowColor = hexToRgba(layer.shadow2.color, layer.shadow2.opacity);
+          ctx.shadowBlur = layer.shadow2.blur;
+          ctx.shadowOffsetX = 0;
+          ctx.shadowOffsetY = layer.shadow2.distance || 18;
+          ctx.drawImage(layer.instance, -halfW, -halfH, w, h);
+          ctx.restore();
+        }
+
+        // মূল ছবি: কোনো স্ট্রেচ ছাড়াই স্বাভাবিক ও নিখুঁত অনুপাতে রেন্ডার হবে
+        ctx.shadowColor = 'transparent';
+        ctx.drawImage(layer.instance, -halfW, -halfH, w, h);
+
+        if (selectedImageIndex.value === idx) {
+          drawUnifiedBoundingFrame(ctx, halfW, halfH);
+        }
+        ctx.restore();
+      });
+
+      // ৬. টেক্সট লেয়ার ড্র
+      card.lines.forEach((line, idx) => {
+        if (!line.text) return;
+        ctx.save();
+        ctx.translate(line.x, line.y);
+        ctx.rotate((line.rotation || 0) * Math.PI / 180);
+
+        const weight = line.isBold ? 'bold' : 'normal';
+        const style = line.isItalic ? 'italic' : 'normal';
+        ctx.font = `${style} ${weight} ${line.fontSize}px ${line.font}`;
+        
+        ctx.fillStyle = line.color;
+        ctx.shadowColor = 'rgba(0, 0, 0, 0.9)';
+        ctx.shadowBlur = 10;
+        ctx.shadowOffsetY = 3;
+
+        const subLines = line.text.split('\n');
+        const lineHeight = line.fontSize * 1.25;
+        let maxLineWidth = 0;
+
+        subLines.forEach(sub => {
+          const m = ctx.measureText(sub);
+          if (m.width > maxLineWidth) maxLineWidth = m.width;
+        });
+
+        const totalTextHeight = subLines.length * lineHeight;
+        line.width = maxLineWidth;
+        line.height = totalTextHeight;
+
+        const align = line.align || 'center';
+        ctx.textAlign = align;
+        ctx.textBaseline = 'middle';
+
+        let startY = -totalTextHeight / 2 + (lineHeight / 2);
+        subLines.forEach(sub => {
+          let lineX = 0;
+          if (align === 'left') lineX = -maxLineWidth / 2;
+          if (align === 'right') lineX = maxLineWidth / 2;
+          ctx.fillText(sub, lineX, startY);
+          startY += lineHeight;
+        });
+
+        if (selectedTextIndex.value === idx) {
+          drawUnifiedBoundingFrame(ctx, (maxLineWidth + 24) / 2, (totalTextHeight + 20) / 2);
+        }
+
+        ctx.restore();
+      });
+
+      // ৭. বিজ্ঞাপন ব্যানার
+      if (card.ad.show) {
+        ctx.save();
+        const adH = card.ad.height;
+        const adY = ch - adH;
+        ctx.fillStyle = '#b91c1c';
+        ctx.fillRect(0, adY, cw, adH);
+        ctx.fillStyle = '#ffffff';
+        ctx.font = `bold ${card.ad.fontSize || 20}px 'Hind Siliguri', sans-serif`;
+        ctx.letterSpacing = `${card.ad.letterSpacing || 0.5}px`;
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText(card.ad.text, cw / 2, adY + (adH / 2));
+        ctx.restore();
+      }
+    };
+
+    watch(card, () => renderCanvas(), { deep: true });
+
+    const getCanvasCoords = (clientX, clientY) => {
+      const canvas = canvasRef.value;
+      const rect = canvas.getBoundingClientRect();
+      const scaleX = canvas.width / rect.width;
+      const scaleY = canvas.height / rect.height;
+      return {
+        x: (clientX - rect.left) * scaleX,
+        y: (clientY - rect.top) * scaleY
+      };
+    };
+
+    const startDrag = (e) => {
+      const { x, y } = getCanvasCoords(e.clientX, e.clientY);
+
+      let activeItem = null;
+      let itemType = '';
+
+      if (selectedImageIndex.value !== null) {
+        activeItem = card.customLayers[selectedImageIndex.value];
+        itemType = 'custom';
+      } else if (selectedSpecialItem.value === 'main') {
+        const cw = canvasRef.value.width;
+        const ch = canvasRef.value.height;
+        activeItem = {
+          x: cw / 2 + card.mainImage.offsetX,
+          y: ch / 2 + card.mainImage.offsetY,
+          width: card.mainImage.width,
+          height: card.mainImage.height,
+          rotation: card.mainImage.rotation || 0
+        };
+        itemType = 'main';
+      } else if (selectedSpecialItem.value === 'logo') {
+        activeItem = card.logo;
+        itemType = 'logo';
+      } else if (selectedSpecialItem.value === 'watermark') {
+        activeItem = card.watermark;
+        itemType = 'watermark';
+      } else if (selectedTextIndex.value !== null) {
+        activeItem = card.lines[selectedTextIndex.value];
+        itemType = 'text';
+      }
+
+      if (activeItem) {
+        const rad = (activeItem.rotation || 0) * Math.PI / 180;
+        const dx = x - activeItem.x;
+        const dy = y - activeItem.y;
+        const lx = dx * Math.cos(-rad) - dy * Math.sin(-rad);
+        const ly = dx * Math.sin(-rad) + dy * Math.cos(-rad);
+
+        const halfW = (itemType === 'text') ? (activeItem.width + 24) / 2 : ((activeItem.width * (activeItem.scale || 1)) / 2);
+        const halfH = (itemType === 'text') ? (activeItem.height + 20) / 2 : ((activeItem.height * (activeItem.scale || 1)) / 2);
+
+        // ডিলিট
+        if (Math.hypot(lx - halfW, ly - (-halfH - 16)) <= 16) {
+          if (itemType === 'custom') removeImageLayer(selectedImageIndex.value);
+          if (itemType === 'text') removeTextLayer(selectedTextIndex.value);
+          if (itemType === 'main') { card.mainImage.instance = null; card.mainImage.thumbUrl = ''; card.mainImage.name = ''; deselectAll(); }
+          if (itemType === 'logo') { card.logo.show = false; deselectAll(); }
+          if (itemType === 'watermark') { card.watermark.show = false; deselectAll(); }
+          return;
+        }
+
+        // রোটেট
+        if (Math.hypot(lx - 0, ly - (halfH + 24)) <= 18) {
+          dragTarget.value = `${itemType}-rotate`;
+          return;
+        }
+
+        // কর্নার স্কেল
+        const isCorner = Math.hypot(lx - halfW, ly - halfH) <= 16 ||
+                         Math.hypot(lx - (-halfW), ly - halfH) <= 16 ||
+                         Math.hypot(lx - halfW, ly - (-halfH)) <= 16 ||
+                         Math.hypot(lx - (-halfW), ly - (-halfH)) <= 16;
+        if (isCorner) {
+          dragTarget.value = `${itemType}-resize`;
+          dragStartX = x;
+          dragStartY = y;
+          initialWidth = activeItem.width;
+          initialHeight = activeItem.height;
+          initialElementScale = activeItem.scale || 1.0;
+          return;
+        }
+      }
+
+      // কাস্টম ইমেজ
+      for (let i = card.customLayers.length - 1; i >= 0; i--) {
+        const layer = card.customLayers[i];
+        if (!layer.show || !layer.instance) continue;
+        const rad = (layer.rotation || 0) * Math.PI / 180;
+        const dx = x - layer.x;
+        const dy = y - layer.y;
+        const lx = dx * Math.cos(-rad) - dy * Math.sin(-rad);
+        const ly = dx * Math.sin(-rad) + dy * Math.cos(-rad);
+        const halfW = (layer.width * layer.scale) / 2;
+        const halfH = (layer.height * layer.scale) / 2;
+
+        if (lx >= -halfW && lx <= halfW && ly >= -halfH && ly <= halfH) {
+          selectCustomImage(i);
+          dragTarget.value = 'custom-move';
+          dragStartX = x - layer.x;
+          dragStartY = y - layer.y;
+          renderCanvas();
+          return;
+        }
+      }
+
+      // টেক্সট
+      for (let i = card.lines.length - 1; i >= 0; i--) {
+        const line = card.lines[i];
+        const rad = (line.rotation || 0) * Math.PI / 180;
+        const dx = x - line.x;
+        const dy = y - line.y;
+        const lx = dx * Math.cos(-rad) - dy * Math.sin(-rad);
+        const ly = dx * Math.sin(-rad) + dy * Math.cos(-rad);
+        const halfW = (line.width + 24) / 2;
+        const halfH = (line.height + 20) / 2;
+
+        if (lx >= -halfW && lx <= halfW && ly >= -halfH && ly <= halfH) {
+          selectText(i);
+          dragTarget.value = 'text-move';
+          dragStartX = x - line.x;
+          dragStartY = y - line.y;
+          renderCanvas();
+          return;
+        }
+      }
+
+      // লোগো
+      if (card.logo.show && card.logo.instance) {
+        const lw = card.logo.width;
+        const lh = card.logo.height;
+        if (x >= card.logo.x - lw / 2 && x <= card.logo.x + lw / 2 && y >= card.logo.y - lh / 2 && y <= card.logo.y + lh / 2) {
+          selectedSpecialItem.value = 'logo';
+          selectedImageIndex.value = null;
+          selectedTextIndex.value = null;
+          dragTarget.value = 'logo-move';
+          dragStartX = x - card.logo.x;
+          dragStartY = y - card.logo.y;
+          renderCanvas();
+          return;
+        }
+      }
+
+      // ওয়াটারমার্ক
+      if (card.watermark.show && card.watermark.instance) {
+        const ww = card.watermark.width;
+        const wh = card.watermark.height;
+        if (x >= card.watermark.x - ww / 2 && x <= card.watermark.x + ww / 2 && y >= card.watermark.y - wh / 2 && y <= card.watermark.y + wh / 2) {
+          selectedSpecialItem.value = 'watermark';
+          selectedImageIndex.value = null;
+          selectedTextIndex.value = null;
+          dragTarget.value = 'watermark-move';
+          dragStartX = x - card.watermark.x;
+          dragStartY = y - card.watermark.y;
+          renderCanvas();
+          return;
+        }
+      }
+
+      // মূল ব্যাকগ্রাউন্ড
+      if (card.mainImage.show && card.mainImage.instance) {
+        selectedSpecialItem.value = 'main';
+        selectedImageIndex.value = null;
+        selectedTextIndex.value = null;
+        dragTarget.value = 'main-move';
+        dragStartX = x - card.mainImage.offsetX;
+        dragStartY = y - card.mainImage.offsetY;
+        renderCanvas();
+        return;
+      }
+
+      deselectAll();
+    };
+
+    const handleTouchStart = (e) => {
+      if (e.touches.length === 2) {
+        const t1 = e.touches[0];
+        const t2 = e.touches[1];
+        initialPinchAngle = Math.atan2(t2.clientY - t1.clientY, t2.clientX - t1.clientX) * (180 / Math.PI);
+        initialPinchDist = Math.hypot(t2.clientX - t1.clientX, t2.clientY - t1.clientY);
+
+        if (selectedTextIndex.value !== null) {
+          initialElementAngle = card.lines[selectedTextIndex.value].rotation || 0;
+          dragTarget.value = 'pinch-text';
+          return;
+        }
+        if (selectedImageIndex.value !== null) {
+          const layer = card.customLayers[selectedImageIndex.value];
+          initialElementAngle = layer.rotation || 0;
+          initialElementScale = layer.scale;
+          dragTarget.value = 'pinch-custom';
+          return;
+        }
+      }
+      if (e.touches.length === 1) {
+        startDrag({ clientX: e.touches[0].clientX, clientY: e.touches[0].clientY });
+      }
+    };
+
+    const handleTouchMove = (e) => {
+      if (e.touches.length === 2) {
+        e.preventDefault();
+        const t1 = e.touches[0];
+        const t2 = e.touches[1];
+        const currentAngle = Math.atan2(t2.clientY - t1.clientY, t2.clientX - t1.clientX) * (180 / Math.PI);
+        const currentDist = Math.hypot(t2.clientX - t1.clientX, t2.clientY - t1.clientY);
+        const diffAngle = currentAngle - initialPinchAngle;
+
+        if (dragTarget.value === 'pinch-text' && selectedTextIndex.value !== null) {
+          card.lines[selectedTextIndex.value].rotation = Math.round((initialElementAngle + diffAngle) % 360);
+          renderCanvas();
+          return;
+        }
+        if (dragTarget.value === 'pinch-custom' && selectedImageIndex.value !== null) {
+          const layer = card.customLayers[selectedImageIndex.value];
+          layer.rotation = Math.round((initialElementAngle + diffAngle) % 360);
+          const scaleFactor = currentDist / initialPinchDist;
+          layer.scale = Math.max(0.1, Math.min(3.0, initialElementScale * scaleFactor));
+          renderCanvas();
+          return;
+        }
+      }
+      if (e.touches.length === 1) {
+        moveDrag({ clientX: e.touches[0].clientX, clientY: e.touches[0].clientY });
+      }
+    };
+
+    const moveDrag = (e) => {
+      if (!dragTarget.value) return;
+      const { x, y } = getCanvasCoords(e.clientX, e.clientY);
+
+      if (dragTarget.value === 'custom-move' && selectedImageIndex.value !== null) {
+        const layer = card.customLayers[selectedImageIndex.value];
+        layer.x = Math.round(x - dragStartX);
+        layer.y = Math.round(y - dragStartY);
+      } else if (dragTarget.value === 'text-move' && selectedTextIndex.value !== null) {
+        const line = card.lines[selectedTextIndex.value];
+        line.x = Math.round(x - dragStartX);
+        line.y = Math.round(y - dragStartY);
+      } else if (dragTarget.value === 'logo-move') {
+        card.logo.x = Math.round(x - dragStartX);
+        card.logo.y = Math.round(y - dragStartY);
+      } else if (dragTarget.value === 'watermark-move') {
+        card.watermark.x = Math.round(x - dragStartX);
+        card.watermark.y = Math.round(y - dragStartY);
+      } else if (dragTarget.value === 'main-move') {
+        card.mainImage.offsetX = Math.round(x - dragStartX);
+        card.mainImage.offsetY = Math.round(y - dragStartY);
+      }
+      else if (dragTarget.value.endsWith('-rotate')) {
+        let active = null;
+        if (selectedImageIndex.value !== null) active = card.customLayers[selectedImageIndex.value];
+        if (selectedTextIndex.value !== null) active = card.lines[selectedTextIndex.value];
+        if (selectedSpecialItem.value === 'logo') active = card.logo;
+        if (selectedSpecialItem.value === 'watermark') active = card.watermark;
+        if (selectedSpecialItem.value === 'main') active = card.mainImage;
+
+        if (active) {
+          const angleRad = Math.atan2(y - (active.y || canvasRef.value.height/2), x - (active.x || canvasRef.value.width/2));
+          active.rotation = Math.round((angleRad * 180 / Math.PI - 90) % 360);
+        }
+      }
+      else if (dragTarget.value.endsWith('-resize')) {
+        let active = null;
+        if (selectedImageIndex.value !== null) active = card.customLayers[selectedImageIndex.value];
+        if (selectedSpecialItem.value === 'logo') active = card.logo;
+        if (selectedSpecialItem.value === 'watermark') active = card.watermark;
+        if (selectedSpecialItem.value === 'main') active = card.mainImage;
+
+        if (active) {
+          const delta = (x - dragStartX);
+          if (active.freeSize) {
+            active.width = Math.max(40, initialWidth + delta);
+            active.height = Math.max(40, initialHeight + (y - dragStartY));
+          } else {
+            const aspect = initialWidth / initialHeight;
+            const newW = Math.max(40, initialWidth + delta * 2);
+            active.width = newW;
+            active.height = newW / aspect;
+          }
+        }
+      }
+
+      renderCanvas();
+    };
+
+    const stopDrag = () => {
+      dragTarget.value = null;
+    };
+
+    const handleWheelZoom = (e) => {
+      if (!card.mainImage.instance) return;
+      e.preventDefault();
+      const zoomDelta = e.deltaY < 0 ? 0.05 : -0.05;
+      card.mainImage.zoom = Math.min(Math.max(1.0, card.mainImage.zoom + zoomDelta), 3.0);
+    };
+
+    // কাস্টম ইমেজ আপলোড
+    const handleLayerFileUpload = (e, idx) => {
+      const file = e.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = (ev) => {
+        const img = new Image();
+        img.onload = () => {
+          const layer = card.customLayers[idx];
+          if (layer) {
+            layer.instance = img;
+            layer.name = file.name || 'image.png';
+            layer.thumbUrl = ev.target.result;
+            const aspect = img.width / img.height;
+            layer.width = 300;
+            layer.height = 300 / aspect;
+            renderCanvas();
+          }
+        };
+        img.src = ev.target.result;
+      };
+      reader.readAsDataURL(file);
+    };
+
+    // স্থির তিন লেয়ারের ফাইল আপলোড (থাম্বনেইল ও ফাইলের নাম সংরক্ষণ সহ)
+    const handleFileUpload = (e, type) => {
+      const file = e.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = (event) => {
+        const img = new Image();
+        img.onload = () => {
+          if (type === 'main') {
+            card.mainImage.instance = img;
+            card.mainImage.name = file.name;
+            card.mainImage.thumbUrl = event.target.result;
+            card.mainImage.offsetX = 0;
+            card.mainImage.offsetY = 0;
+            selectedSpecialItem.value = 'main';
+          } else if (type === 'logo') {
+            card.logo.instance = img;
+            card.logo.name = file.name;
+            card.logo.thumbUrl = event.target.result;
+            const aspect = img.width / img.height;
+            card.logo.height = 70;
+            card.logo.width = 70 * aspect;
+            selectedSpecialItem.value = 'logo';
+          } else if (type === 'watermark') {
+            card.watermark.instance = img;
+            card.watermark.name = file.name;
+            card.watermark.thumbUrl = event.target.result;
+            const aspect = img.width / img.height;
+            card.watermark.width = 260;
+            card.watermark.height = 260 / aspect;
+            selectedSpecialItem.value = 'watermark';
+          }
+          renderCanvas();
+        };
+        img.src = event.target.result;
+      };
+      reader.readAsDataURL(file);
+    };
+
+    const downloadCard = () => {
+      const canvas = canvasRef.value;
+      if (!canvas) return;
+      deselectAll();
+      setTimeout(() => {
         const link = document.createElement('a');
         link.download = `news_photocard_${Date.now()}.jpg`;
         link.href = canvas.toDataURL('image/jpeg', 1.0);
         link.click();
-      };
+      }, 50);
+    };
 
-      onMounted(() => {
-        checkSavedLicense();
-        setCanvasResolution();
+    onMounted(() => {
+      checkSavedLicense();
+      setCanvasResolution();
 
-        window.addEventListener('mousemove', moveDrag);
-        window.addEventListener('mouseup', stopDrag);
-        window.addEventListener('touchmove', moveDrag, { passive: false });
-        window.addEventListener('touchend', stopDrag);
+      window.addEventListener('mousemove', moveDrag);
+      window.addEventListener('mouseup', stopDrag);
 
-        if (document.fonts) {
-          document.fonts.ready.then(() => renderCanvas());
-        }
-      });
+      if (document.fonts) {
+        document.fonts.ready.then(() => renderCanvas());
+      }
+    });
 
-      return {
-        isLicensed,
-        licenseInputKey,
-        isVerifying,
-        licenseMsg,
-        licenseMsgColor,
-        validateLicense,
-
-        currentTab,
-        canvasRef,
-        isHeadlinesOpen,
-        card,
-        fixedLayers,
-        customLayers,
-        draggingLayerId,
-
-        setCanvasResolution,
-        resetPositions,
-        handleOverlayPositionChange,
-        resetMainBgPosition,
-
-        addNewImageLayer,
-        deleteLayer,
-        moveCustomLayer,
-        handleDragStart,
-        handleDragOver,
-        handleDrop,
-        handleDragEnd,
-        resetLayerTransform,
-        handleLayerFileUpload,
-
-        startDrag,
-        handleWheelZoom,
-        downloadCard
-      };
-    }
-  }).mount('#app');
-
-})();
+    return {
+      activeTab,
+      toggleTab,
+      logoutLicense,
+      isLicensed,
+      licenseInputKey,
+      isVerifying,
+      licenseMsg,
+      licenseMsgColor,
+      validateLicense,
+      canvasRef,
+      card,
+      selectedTextIndex,
+      selectedText,
+      selectedImageIndex,
+      selectedSpecialItem,
+      selectedCustomLayer,
+      showShadowPanel,
+      toggleShadowPanel,
+      deselectAll,
+      selectText,
+      selectCustomImage,
+      onCanvasViewportClick,
+      stepFontSize,
+      snapTextPosition,
+      addTextLayer,
+      removeTextLayer,
+      addNewImageLayer,
+      duplicateImageLayer,
+      removeImageLayer,
+      resetLayerTransform,
+      onLayerDragStart,
+      onLayerDrop,
+      handleLayerFileUpload,
+      setCanvasResolution,
+      renderCanvas,
+      resetMainImageTransform,
+      startDrag,
+      handleTouchStart,
+      handleTouchMove,
+      stopDrag,
+      handleWheelZoom,
+      handleFileUpload,
+      downloadCard
+    };
+  }
+}).mount('#app');
