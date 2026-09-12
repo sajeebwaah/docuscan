@@ -19,16 +19,39 @@
 
   <style>
     :root {
-      --bg-dark: #0f172a;
-      --panel-bg: #1e293b;
-      --card-bg: #334155;
-      --accent: #38bdf8;
-      --accent-hover: #0ea5e9;
-      --text-main: #f8fafc;
-      --text-muted: #94a3b8;
-      --border: #475569;
-      --radius: 10px;
-    }
+  --bg-main: #0b0f19;
+  --panel-bg: rgba(18, 24, 38, 0.85);
+  --card-bg: #1e293b;
+  --accent: #38bdf8;
+  --accent-glow: rgba(56, 189, 248, 0.25);
+  --border: rgba(255, 255, 255, 0.08);
+  --text-main: #f1f5f9;
+  --text-muted: #94a3b8;
+  --radius-lg: 14px;
+  --radius-md: 8px;
+}
+
+/* গ্লাস-মরফিজম সাইডবার */
+.sidebar-panel {
+  background: var(--panel-bg);
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+  border-right: 1px solid var(--border);
+}
+
+/* কার্ড কন্ট্রোল গ্রুপগুলোতে হালকা গ্রেডিয়েন্ট বর্ডার ও শ্যাডো */
+.control-group {
+  background: rgba(15, 23, 42, 0.6);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  box-shadow: 0 4px 20px rgba(0, 0, 0, 0.3);
+  transition: border-color 0.2s ease, box-shadow 0.2s ease;
+}
+
+.control-group:hover {
+  border-color: rgba(56, 189, 248, 0.3);
+  box-shadow: 0 6px 24px rgba(0, 0, 0, 0.4);
+}
 
     * {
       box-sizing: border-box;
