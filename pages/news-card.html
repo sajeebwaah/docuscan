@@ -2,7 +2,7 @@
 <html lang="bn">
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
   <title>News Card Studio Pro</title>
   
   <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -29,13 +29,30 @@
     }
 
     * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Hind Siliguri', sans-serif; }
-    body { background-color: var(--workspace-bg); color: var(--text-main); overflow: hidden; height: 100vh; width: 100vw; }
+    body {
+      background-color: var(--workspace-bg);
+      color: var(--text-main);
+      overflow: hidden;
+      height: 100vh;
+      height: 100dvh;
+      width: 100vw;
+      position: fixed;
+      inset: 0;
+    }
+
     ::-webkit-scrollbar { width: 4px; height: 4px; }
     ::-webkit-scrollbar-track { background: transparent; }
     ::-webkit-scrollbar-thumb { background: #243049; border-radius: 4px; }
     ::-webkit-scrollbar-thumb:hover { background: var(--accent); }
 
-    #app { display: flex; flex-direction: column; height: 100vh; width: 100vw; overflow: hidden; }
+    #app {
+      display: flex;
+      flex-direction: column;
+      height: 100vh;
+      height: 100dvh;
+      width: 100vw;
+      overflow: hidden;
+    }
 
     /* হেডার */
     .app-header {
@@ -62,7 +79,23 @@
       border-radius: 4px;
     }
 
+/* হেডার: বামে লোগো ও ডানে ডাউনলোড বাটন নিশ্চিত করা */
+    .app-header {
+      height: 52px;
+      padding: 0 20px;
+      background: var(--iconbar-bg);
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      justify-content: space-between; /* এটি লোগোকে বামে এবং বাটনকে একদম ডানে ঠেলে দেবে */
+      align-items: center;
+      z-index: 50;
+      flex-shrink: 0;
+      width: 100%;
+    }
+
+    /* ডাউনলোড আইকন বাটন */
     .btn-header-download-icon {
+      margin-left: auto; /* বাড়তি সুরক্ষা: সবসময় ডানপাশে লক থাকবে */
       background: linear-gradient(135deg, #38bdf8 0%, #0284c7 100%);
       color: #031e2d;
       width: 38px;
@@ -76,8 +109,12 @@
       font-size: 17px;
       box-shadow: 0 4px 12px rgba(2, 132, 199, 0.3);
       transition: all 0.2s;
+      flex-shrink: 0;
     }
-    .btn-header-download-icon:hover { transform: translateY(-1px); box-shadow: 0 6px 16px rgba(56, 189, 248, 0.5); }
+    .btn-header-download-icon:hover {
+      transform: translateY(-1px);
+      box-shadow: 0 6px 16px rgba(56, 189, 248, 0.5);
+    }
 
     .studio-body { display: flex; flex: 1; height: calc(100vh - 52px); overflow: hidden; position: relative; }
 
@@ -443,13 +480,14 @@
     </div>
   </div> -->
 
-  <!-- ১. হেডার -->
+ <!-- ১. হেডার -->
   <header class="app-header">
     <div class="brand-title">
       <span class="logo-bolt">⚡</span>
       <span>News Card Studio</span>
       <span class="pro-tag">PRO</span>
     </div>
+    <!-- ডানপাশে আইকন বাটন -->
     <button class="btn-header-download-icon" @click="downloadCard" title="হাই-রেজ কার্ড ডাউনলোড">
       💾
     </button>
