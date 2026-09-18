@@ -1,6 +1,7 @@
 <!DOCTYPE html>
 <html lang="bn">
 <head>
+  <!-- সেকশন ১: মেটা ও লাইব্রেরি -->
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
   <title>News Card Studio Pro</title>
@@ -10,8 +11,8 @@
   <link href="https://fonts.googleapis.com/css2?family=Hind+Siliguri:wght@400;500;600;700&family=Anek+Bangla:wght@400;600;700&display=swap" rel="stylesheet">
   
   <script src="https://unpkg.com/vue@3/dist/vue.global.prod.js"></script>
-  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 
+  <!-- সেকশন ২: স্টাইলশিট ও থিম ইঞ্জিন -->
   <style>
     :root {
       --bg-dark: #090d16;
@@ -28,7 +29,31 @@
       --radius: 8px;
     }
 
-    * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Hind Siliguri', sans-serif; }
+    body.theme-light {
+      --bg-dark: #f8fafc;
+      --iconbar-bg: #ffffff;
+      --drawer-bg: rgba(255, 255, 255, 0.96);
+      --workspace-bg: #f1f5f9;
+      --card-inner: #f8fafc;
+      --accent: #0284c7;
+      --accent-glow: rgba(2, 132, 199, 0.2);
+      --text-main: #0f172a;
+      --text-muted: #64748b;
+      --border: rgba(0, 0, 0, 0.1);
+      --border-focus: rgba(2, 132, 199, 0.5);
+    }
+
+    * { 
+      box-sizing: border-box; 
+      margin: 0; 
+      padding: 0; 
+      font-family: 'Hind Siliguri', sans-serif; 
+    }
+
+    [v-cloak] { 
+      display: none !important; 
+    }
+
     body {
       background-color: var(--workspace-bg);
       color: var(--text-main);
@@ -38,12 +63,14 @@
       width: 100vw;
       position: fixed;
       inset: 0;
+      transition: background-color 0.25s ease, color 0.25s ease;
     }
 
     ::-webkit-scrollbar { width: 4px; height: 4px; }
     ::-webkit-scrollbar-track { background: transparent; }
     ::-webkit-scrollbar-thumb { background: #243049; border-radius: 4px; }
     ::-webkit-scrollbar-thumb:hover { background: var(--accent); }
+    body.theme-light ::-webkit-scrollbar-thumb { background: #cbd5e1; }
 
     #app {
       display: flex;
@@ -54,7 +81,6 @@
       overflow: hidden;
     }
 
-    /* হেডার */
     .app-header {
       height: 52px;
       padding: 0 20px;
@@ -65,9 +91,18 @@
       align-items: center;
       z-index: 50;
       flex-shrink: 0;
+      width: 100%;
+      transition: background 0.25s, border-color 0.25s;
     }
 
-    .brand-title { font-size: 17px; font-weight: 700; color: #fff; display: flex; align-items: center; gap: 8px; }
+    .brand-title { 
+      font-size: 17px; 
+      font-weight: 700; 
+      color: var(--text-main); 
+      display: flex; 
+      align-items: center; 
+      gap: 8px; 
+    }
     .brand-title .logo-bolt { color: var(--accent); }
     .brand-title .pro-tag {
       background: rgba(56, 189, 248, 0.15);
@@ -79,23 +114,8 @@
       border-radius: 4px;
     }
 
-/* হেডার: বামে লোগো ও ডানে ডাউনলোড বাটন নিশ্চিত করা */
-    .app-header {
-      height: 52px;
-      padding: 0 20px;
-      background: var(--iconbar-bg);
-      border-bottom: 1px solid var(--border);
-      display: flex;
-      justify-content: space-between; /* এটি লোগোকে বামে এবং বাটনকে একদম ডানে ঠেলে দেবে */
-      align-items: center;
-      z-index: 50;
-      flex-shrink: 0;
-      width: 100%;
-    }
-
-    /* ডাউনলোড আইকন বাটন */
     .btn-header-download-icon {
-      margin-left: auto; /* বাড়তি সুরক্ষা: সবসময় ডানপাশে লক থাকবে */
+      margin-left: auto;
       background: linear-gradient(135deg, #38bdf8 0%, #0284c7 100%);
       color: #031e2d;
       width: 38px;
@@ -111,14 +131,20 @@
       transition: all 0.2s;
       flex-shrink: 0;
     }
-    .btn-header-download-icon:hover {
-      transform: translateY(-1px);
-      box-shadow: 0 6px 16px rgba(56, 189, 248, 0.5);
+    .btn-header-download-icon:hover { 
+      transform: translateY(-1px); 
+      box-shadow: 0 6px 16px rgba(56, 189, 248, 0.5); 
     }
 
-    .studio-body { display: flex; flex: 1; height: calc(100vh - 52px); overflow: hidden; position: relative; }
+    .studio-body { 
+      display: flex; 
+      flex: 1; 
+      height: calc(100vh - 52px); 
+      height: calc(100dvh - 52px);
+      overflow: hidden; 
+      position: relative; 
+    }
 
-    /* ক্যানভা আইকন বার */
     .canva-icon-bar {
       width: 72px;
       background: var(--iconbar-bg);
@@ -130,6 +156,7 @@
       gap: 6px;
       z-index: 50;
       flex-shrink: 0;
+      transition: background 0.25s, border-color 0.25s;
     }
 
     .icon-nav-item {
@@ -148,12 +175,17 @@
       transition: all 0.2s;
       user-select: none;
     }
-    .icon-nav-item:hover { color: var(--text-main); background: rgba(255, 255, 255, 0.05); }
-    .icon-nav-item.active { color: var(--accent); background: rgba(56, 189, 248, 0.1); }
+    .icon-nav-item:hover { 
+      color: var(--text-main); 
+      background: rgba(125, 125, 125, 0.08); 
+    }
+    .icon-nav-item.active { 
+      color: var(--accent); 
+      background: rgba(56, 189, 248, 0.12); 
+    }
     .icon-nav-item svg { width: 22px; height: 22px; stroke: currentColor; stroke-width: 2; fill: none; }
     .icon-nav-item span { font-size: 11px; font-weight: 500; }
 
-    /* ভাসমান ড্রয়ার প্যানেল */
     .canva-drawer-panel {
       position: absolute;
       left: 72px;
@@ -164,14 +196,18 @@
       backdrop-filter: blur(14px);
       -webkit-backdrop-filter: blur(14px);
       border-right: 1px solid var(--border);
-      box-shadow: 12px 0 35px rgba(0, 0, 0, 0.6);
+      box-shadow: 12px 0 35px rgba(0, 0, 0, 0.4);
       display: flex;
       flex-direction: column;
       z-index: 45;
       overflow: hidden;
       animation: slideDrawerIn 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+      transition: background 0.25s, border-color 0.25s;
     }
-    @keyframes slideDrawerIn { from { transform: translateX(-15px); opacity: 0; } to { transform: translateX(0); opacity: 1; } }
+    @keyframes slideDrawerIn { 
+      from { transform: translateX(-15px); opacity: 0; } 
+      to { transform: translateX(0); opacity: 1; } 
+    }
 
     .drawer-top-bar {
       padding: 14px 18px;
@@ -179,14 +215,21 @@
       display: flex;
       justify-content: space-between;
       align-items: center;
-      background: rgba(0, 0, 0, 0.2);
+      background: rgba(0, 0, 0, 0.04);
     }
     .drawer-top-bar h3 { font-size: 14px; font-weight: 700; color: var(--accent); }
-    .drawer-close-btn { background: transparent; border: none; color: var(--text-muted); font-size: 16px; cursor: pointer; padding: 4px 6px; border-radius: 4px; }
-    .drawer-close-btn:hover { color: #fff; background: rgba(255, 255, 255, 0.1); }
+    .drawer-close-btn { 
+      background: transparent; 
+      border: none; 
+      color: var(--text-muted); 
+      font-size: 16px; 
+      cursor: pointer; 
+      padding: 4px 6px; 
+      border-radius: 4px; 
+    }
+    .drawer-close-btn:hover { color: var(--text-main); background: rgba(125, 125, 125, 0.12); }
     .drawer-content { flex: 1; overflow-y: auto; padding: 16px; display: flex; flex-direction: column; gap: 14px; }
 
-    /* ক্যানভাস ভিউপোর্ট */
     .canvas-viewport {
       flex: 1;
       height: 100%;
@@ -198,9 +241,12 @@
       overflow: auto;
       background: radial-gradient(circle at center, #0e1526 0%, #060911 100%);
       position: relative;
+      transition: background 0.25s;
+    }
+    body.theme-light .canvas-viewport {
+      background: radial-gradient(circle at center, #e2e8f0 0%, #cbd5e1 100%);
     }
 
-    /* ফ্লোটিং টুলবার ফ্রেমওয়ার্ক */
     .floating-toolbar-wrapper {
       position: absolute;
       top: 14px;
@@ -226,9 +272,14 @@
       max-width: 92vw;
       white-space: nowrap;
       -webkit-overflow-scrolling: touch;
+      transition: background 0.25s, border-color 0.25s;
+    }
+    body.theme-light .canva-floating-toolbar {
+      background: rgba(255, 255, 255, 0.96);
+      border-color: rgba(0, 0, 0, 0.12);
+      box-shadow: 0 12px 30px rgba(0, 0, 0, 0.12);
     }
 
-    /* শ্যাডো সাব-বার */
     .shadow-sub-toolbar {
       background: rgba(15, 23, 42, 0.95);
       border: 1px solid rgba(56, 189, 248, 0.35);
@@ -244,16 +295,25 @@
       max-width: 92vw;
       white-space: nowrap;
       -webkit-overflow-scrolling: touch;
+      transition: background 0.25s;
+    }
+    body.theme-light .shadow-sub-toolbar {
+      background: rgba(255, 255, 255, 0.98);
+      border-color: rgba(2, 132, 199, 0.35);
+      box-shadow: 0 10px 25px rgba(0, 0, 0, 0.12);
     }
 
-    @keyframes fadeIn { from { opacity: 0; transform: translateY(-6px); } to { opacity: 1; transform: translateY(0); } }
+    @keyframes fadeIn { 
+      from { opacity: 0; transform: translateY(-6px); } 
+      to { opacity: 1; transform: translateY(0); } 
+    }
 
     .toolbar-tag { font-size: 11.5px; font-weight: 700; color: var(--accent); white-space: nowrap; padding: 0 4px; }
     
     .toolbar-upload-pill {
       background: rgba(56, 189, 248, 0.15);
       border: 1px solid rgba(56, 189, 248, 0.35);
-      color: #38bdf8;
+      color: var(--accent);
       border-radius: 20px;
       padding: 5px 12px;
       font-size: 12px;
@@ -284,6 +344,7 @@
       border-radius: 4px;
       outline: none;
     }
+    body.theme-light .toolbar-control-unit input[type="range"] { background: #cbd5e1; }
     .toolbar-control-unit input[type="range"]::-webkit-slider-thumb {
       -webkit-appearance: none;
       width: 13px;
@@ -307,13 +368,18 @@
       white-space: nowrap;
       transition: all 0.15s;
     }
-    .toolbar-btn-pill:hover { border-color: var(--accent); color: #fff; }
+    body.theme-light .toolbar-btn-pill {
+      background: #f1f5f9;
+      color: #0f172a;
+      border-color: rgba(0, 0, 0, 0.1);
+    }
+    .toolbar-btn-pill:hover { border-color: var(--accent); color: var(--accent); }
     .toolbar-btn-pill.active { background: rgba(56, 189, 248, 0.2); border-color: var(--accent); color: var(--accent); }
 
     .toolbar-btn-icon {
       background: transparent;
       border: 1px solid transparent;
-      color: #fff;
+      color: var(--text-main);
       width: 28px;
       height: 28px;
       border-radius: 6px;
@@ -325,13 +391,13 @@
       font-weight: 700;
       transition: all 0.15s;
     }
-    .toolbar-btn-icon:hover { background: rgba(255, 255, 255, 0.1); }
-    .toolbar-btn-icon.active { background: var(--accent); color: #000; }
+    .toolbar-btn-icon:hover { background: rgba(125, 125, 125, 0.12); }
+    .toolbar-btn-icon.active { background: var(--accent); color: #fff; }
 
     .color-picker-wrap { position: relative; display: flex; align-items: center; }
     .color-picker-wrap input[type="color"] { width: 24px; height: 22px; cursor: pointer; border: none; background: transparent; }
 
-    .toolbar-divider { width: 1px; height: 20px; background: rgba(255, 255, 255, 0.12); flex-shrink: 0; }
+    .toolbar-divider { width: 1px; height: 20px; background: var(--border); flex-shrink: 0; }
 
     .canvas-stage {
       background: #111726;
@@ -341,6 +407,12 @@
       box-shadow: 0 25px 60px rgba(0, 0, 0, 0.8);
       display: inline-block;
       position: relative;
+      transition: background 0.25s, border-color 0.25s, box-shadow 0.25s;
+    }
+    body.theme-light .canvas-stage {
+      background: #ffffff;
+      border-color: rgba(0, 0, 0, 0.12);
+      box-shadow: 0 20px 45px rgba(0, 0, 0, 0.12);
     }
 
     #newsCanvas {
@@ -353,7 +425,6 @@
     }
     #newsCanvas:active { cursor: grabbing; }
 
-    /* সাইডবার লেয়ার কার্ড ও থাম্বনেইল */
     .control-box {
       background: var(--card-inner);
       border: 1px solid var(--border);
@@ -362,10 +433,10 @@
       display: flex;
       flex-direction: column;
       gap: 10px;
+      transition: background 0.25s, border-color 0.25s;
     }
-    .box-header { font-size: 12.5px; font-weight: 700; color: #fff; display: flex; justify-content: space-between; align-items: center; }
+    .box-header { font-size: 12.5px; font-weight: 700; color: var(--text-main); display: flex; justify-content: space-between; align-items: center; }
     
-    /* সর্বজনীন লেয়ার কার্ড থাম্বনেইল লেআউট */
     .layer-card-item {
       display: flex;
       align-items: center;
@@ -375,9 +446,14 @@
       border-radius: 8px;
       padding: 8px 10px;
       user-select: none;
-      transition: border-color 0.2s;
+      transition: border-color 0.2s, background 0.25s;
+    }
+    body.theme-light .layer-card-item {
+      background: #ffffff;
+      border-color: rgba(0, 0, 0, 0.1);
     }
     .layer-card-item.active { border-color: var(--accent); }
+    
     .layer-thumb-box {
       width: 40px;
       height: 40px;
@@ -390,11 +466,15 @@
       overflow: hidden;
       flex-shrink: 0;
     }
+    body.theme-light .layer-thumb-box {
+      background: #f1f5f9;
+      border-color: rgba(0, 0, 0, 0.08);
+    }
     .layer-thumb-box img { width: 100%; height: 100%; object-fit: cover; }
     .layer-title-text {
       flex: 1;
       font-size: 12px;
-      color: #f1f5f9;
+      color: var(--text-main);
       white-space: nowrap;
       overflow: hidden;
       text-overflow: ellipsis;
@@ -402,6 +482,7 @@
 
     .slider-row { display: flex; align-items: center; gap: 10px; font-size: 11.5px; color: var(--text-muted); }
     .slider-row input[type="range"] { flex: 1; -webkit-appearance: none; height: 4px; background: #2b3954; border-radius: 4px; outline: none; }
+    body.theme-light .slider-row input[type="range"] { background: #cbd5e1; }
     .slider-row input[type="range"]::-webkit-slider-thumb { -webkit-appearance: none; width: 14px; height: 14px; border-radius: 50%; background: var(--accent); cursor: pointer; }
 
     .upload-btn-card {
@@ -416,14 +497,14 @@
       position: relative;
       transition: 0.2s;
     }
-    .upload-btn-card:hover { border-color: var(--accent); color: #fff; }
+    .upload-btn-card:hover { border-color: var(--accent); color: var(--text-main); }
     .upload-btn-card input[type="file"] { position: absolute; inset: 0; opacity: 0; cursor: pointer; }
 
     .btn-add-text-option {
       width: 100%;
       background: #1e273f;
       border: 1px solid var(--border);
-      color: #fff;
+      color: var(--text-main);
       padding: 12px 16px;
       border-radius: 20px;
       cursor: pointer;
@@ -432,41 +513,93 @@
       justify-content: center;
       transition: all 0.2s;
     }
+    body.theme-light .btn-add-text-option {
+      background: #ffffff;
+      border-color: rgba(0, 0, 0, 0.12);
+    }
     .btn-add-text-option:hover { background: #253354; border-color: var(--accent); box-shadow: 0 4px 14px var(--accent-glow); transform: translateY(-1px); }
+    body.theme-light .btn-add-text-option:hover { background: #f8fafc; }
     .btn-add-text-option.title-style { font-size: 17px; font-weight: 700; }
-    .btn-add-text-option.subtitle-style { font-size: 14px; font-weight: 600; color: #cbd5e1; }
-    .btn-add-text-option.body-style { font-size: 12px; font-weight: 400; color: #94a3b8; }
+    .btn-add-text-option.subtitle-style { font-size: 14px; font-weight: 600; color: var(--text-muted); }
+    .btn-add-text-option.body-style { font-size: 12px; font-weight: 400; color: var(--text-muted); }
+
+    textarea, select, input[type="text"], input[type="number"] {
+      width: 100%;
+      background: #090d16;
+      border: 1px solid var(--border);
+      color: var(--text-main);
+      padding: 8px 10px;
+      border-radius: 6px;
+      font-size: 13px;
+      outline: none;
+      transition: background 0.25s, border-color 0.25s, color 0.25s;
+    }
+    body.theme-light textarea,
+    body.theme-light select,
+    body.theme-light input[type="text"],
+    body.theme-light input[type="number"] {
+      background: #ffffff;
+      border-color: rgba(0, 0, 0, 0.15);
+      color: #0f172a;
+    }
+    textarea:focus, select:focus, input[type="text"]:focus, input[type="number"]:focus {
+      border-color: var(--accent);
+    }
 
     .danger-btn { width: 100%; padding: 8px; background: rgba(239, 68, 68, 0.1); border: 1px solid rgba(239, 68, 68, 0.3); color: #f87171; border-radius: 6px; font-size: 12px; cursor: pointer; }
     .danger-btn:hover { background: #ef4444; color: #fff; }
 
     @media (max-width: 768px) {
-      .studio-body { flex-direction: column-reverse; }
+      .studio-body { 
+        flex-direction: column-reverse; 
+        height: calc(100vh - 52px);
+        height: calc(100dvh - 52px);
+        overflow: hidden;
+      }
       .canva-icon-bar {
         width: 100%;
-        height: 60px;
+        height: 56px;
         flex-direction: row;
         border-right: none;
         border-top: 1px solid var(--border);
         justify-content: space-around;
-        padding: 0 10px;
+        padding: 0 8px;
+        flex-shrink: 0;
+        position: relative;
+        z-index: 60;
+        background: var(--iconbar-bg);
       }
-      .icon-nav-item { width: 52px; height: 50px; }
+      .icon-nav-item { 
+        width: auto; 
+        flex: 1; 
+        height: 100%; 
+      }
+      .canvas-viewport {
+        flex: 1;
+        padding: 10px;
+        overflow: hidden;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+      }
+      #newsCanvas {
+        max-width: 92vw !important;
+        max-height: 55dvh !important;
+        width: auto !important;
+        height: auto !important;
+      }
       .canva-drawer-panel {
         left: 0;
         right: 0;
         top: 0;
-        bottom: 60px;
+        bottom: 56px;
         width: 100%;
-        box-shadow: 0 -10px 30px rgba(0, 0, 0, 0.7);
+        box-shadow: 0 -10px 30px rgba(0, 0, 0, 0.5);
       }
     }
   </style>
 </head>
 <body>
-
-<div id="app" v-cloak>
-
   <!-- লাইসেন্স মোডাল 
   <div v-if="!isLicensed" style="position: fixed; inset: 0; background: rgba(7, 10, 18, 0.98); backdrop-filter: blur(8px); z-index: 99999; display: flex; align-items: center; justify-content: center;">
     <div style="background: #141b2d; border: 1px solid var(--border); padding: 30px; border-radius: 12px; max-width: 360px; width: 90%; text-align: center; color: #fff;">
@@ -479,24 +612,22 @@
       <p :style="{ color: licenseMsgColor, fontSize: '12px', marginTop: '10px' }">{{ licenseMsg }}</p>
     </div>
   </div> -->
+<div id="app" v-cloak>
 
- <!-- ১. হেডার -->
   <header class="app-header">
     <div class="brand-title">
       <span class="logo-bolt">⚡</span>
       <span>News Card Studio</span>
       <span class="pro-tag">PRO</span>
     </div>
-    <!-- ডানপাশে আইকন বাটন -->
-    <button class="btn-header-download-icon" @click="downloadCard" title="হাই-রেজ কার্ড ডাউনলোড">
+    <button class="btn-header-download-icon" @click="downloadCard" title="কার্ড ডাউনলোড">
       💾
     </button>
   </header>
 
-  <!-- স্টুডিও বডি -->
   <div class="studio-body">
 
-    <!-- ক্যানভা আইকন বার / মোবাইল বটম বার -->
+    <!-- সাইড আইকন বার -->
     <aside class="canva-icon-bar">
       <button class="icon-nav-item" :class="{ 'active': activeTab === 'text' }" @click="toggleTab('text')" title="টেক্সট">
         <svg viewBox="0 0 24 24"><path d="M4 7V4h16v3M9 20h6M12 4v16"/></svg>
@@ -524,12 +655,15 @@
       </button>
     </aside>
 
-    <!-- ক্যানভা ভাসমান ড্রয়ার (বাইরে ক্লিক করলে বন্ধ হবে) -->
+    <!-- ড্রয়ার সাব-প্যানেল -->
     <div class="canva-drawer-panel" v-if="activeTab !== null" @click.stop>
       
-      <!-- ১. টেক্সট মেনু -->
+      <!-- ১. টেক্সট ড্রয়ার -->
       <div v-if="activeTab === 'text'" style="display: flex; flex-direction: column; height: 100%;">
-        <div class="drawer-top-bar"><h3>✍️ টেক্সট লেয়ার</h3><button class="drawer-close-btn" @click="activeTab = null">✕</button></div>
+        <div class="drawer-top-bar">
+          <h3>✍️ টেক্সট লেয়ার</h3>
+          <button class="drawer-close-btn" @click="activeTab = null">✕</button>
+        </div>
         <div class="drawer-content">
           <div style="display: flex; flex-direction: column; gap: 10px;">
             <button class="btn-add-text-option title-style" @click="addTextLayer('title')">Add Title</button>
@@ -542,17 +676,19 @@
                 <span>{{ line.text ? line.text.split('\n')[0].substring(0, 16) + '...' : 'টেক্সট ' + (idx+1) }}</span>
                 <button style="background: none; border: none; color: #ef4444; cursor: pointer;" @click="removeTextLayer(idx)">🗑️</button>
               </div>
-              <textarea v-model="line.text" @focus="selectText(idx)" placeholder="Enter চেপে একাধিক লাইন লিখুন..."></textarea>
+              <textarea v-model="line.text" @focus="selectText(idx)" placeholder="Enter চাপলে নতুন লাইন হবে"></textarea>
             </div>
           </div>
         </div>
       </div>
 
-      <!-- ২. মিডিয়া প্যানেল (সব লেয়ারে থাম্বনেইল সহ) -->
+      <!-- ২. মিডিয়া ড্রয়ার -->
       <div v-if="activeTab === 'media'" style="display: flex; flex-direction: column; height: 100%;">
-        <div class="drawer-top-bar"><h3>🖼️ মিডিয়া লেয়ার ও কন্ট্রোল</h3><button class="drawer-close-btn" @click="activeTab = null">✕</button></div>
+        <div class="drawer-top-bar">
+          <h3>🖼️ মিডিয়া লেয়ার ও কন্ট্রোল</h3>
+          <button class="drawer-close-btn" @click="activeTab = null">✕</button>
+        </div>
         <div class="drawer-content">
-          
           <div style="display: flex; justify-content: space-between; align-items: center;">
             <span style="font-size: 12px; font-weight: 700; color: #facc15;">✨ অতিরিক্ত ইমেজ লেয়ার</span>
             <button @click="addNewImageLayer" style="background: #38bdf8; color: #02202f; border: none; padding: 6px 12px; border-radius: 6px; font-weight: 700; font-size: 12px; cursor: pointer;">
@@ -560,7 +696,6 @@
             </button>
           </div>
 
-          <!-- অতিরিক্ত ইমেজ লেয়ার লিস্ট -->
           <div style="display: flex; flex-direction: column; gap: 8px;">
             <div 
               class="layer-card-item"
@@ -590,7 +725,7 @@
 
           <div style="font-size: 11.5px; font-weight: 700; color: #38bdf8; margin-top: 14px;">🔒 স্থির বেস লেয়ার (FIXED LAYERS)</div>
 
-          <!-- ১. খবরের মূল ছবি (থাম্বনেইল সহ) -->
+          <!-- খবরের মূল ছবি ও স্কেলিং -->
           <div class="control-box">
             <div class="box-header">
               <span>🔔 খবরের মূল ছবি</span>
@@ -598,8 +733,7 @@
                 {{ card.mainImage.show ? '👁️' : '🙈' }}
               </button>
             </div>
-            <!-- থাম্বনেইল ও ফাইল ইনফো -->
-            <div class="layer-card-item" style="background: #0d1424; margin-bottom: 2px;">
+            <div class="layer-card-item" style="background: rgba(0,0,0,0.2); margin-bottom: 2px;">
               <div class="layer-thumb-box">
                 <img v-if="card.mainImage.thumbUrl" :src="card.mainImage.thumbUrl" alt="main-thumb">
                 <span v-else style="font-size: 16px;">📷</span>
@@ -607,12 +741,19 @@
               <span class="layer-title-text">{{ card.mainImage.name || 'কোনো ছবি আপলোড নেই' }}</span>
             </div>
             <div class="upload-btn-card">
-              📁 ছবি সিলেক্ট / পরিবর্তন করুন
+              📁 ছবি পরিবর্তন করুন
               <input type="file" accept="image/*" @change="e => handleFileUpload(e, 'main')">
+            </div>
+
+            <!-- মূল ছবির স্লাইডার স্কেলিং -->
+            <div class="slider-row" style="margin-top: 4px;">
+              <span>স্কেল (জুম):</span>
+              <input type="range" v-model.number="card.mainImage.zoom" min="0.5" max="3" step="0.05" @input="renderCanvas">
+              <span>{{ Math.round(card.mainImage.zoom * 100) }}%</span>
             </div>
           </div>
 
-          <!-- ২. পিএনজি ওয়াটারমার্ক (থাম্বনেইল সহ) -->
+          <!-- ওয়াটারমার্ক -->
           <div class="control-box">
             <div class="box-header">
               <span>🛡️ পিএনজি ওয়াটারমার্ক</span>
@@ -620,7 +761,7 @@
                 {{ card.watermark.show ? '👁️' : '🙈' }}
               </button>
             </div>
-            <div class="layer-card-item" style="background: #0d1424; margin-bottom: 2px;">
+            <div class="layer-card-item" style="background: rgba(0,0,0,0.2); margin-bottom: 2px;">
               <div class="layer-thumb-box">
                 <img v-if="card.watermark.thumbUrl" :src="card.watermark.thumbUrl" alt="wm-thumb">
                 <span v-else style="font-size: 16px;">🛡️</span>
@@ -633,7 +774,7 @@
             </div>
           </div>
 
-          <!-- ৩. চ্যানেল লোগো (থাম্বনেইল সহ) -->
+          <!-- চ্যানেল লোগো -->
           <div class="control-box">
             <div class="box-header">
               <span>🏷️ চ্যানেল লোগো</span>
@@ -641,7 +782,7 @@
                 {{ card.logo.show ? '👁️' : '🙈' }}
               </button>
             </div>
-            <div class="layer-card-item" style="background: #0d1424; margin-bottom: 2px;">
+            <div class="layer-card-item" style="background: rgba(0,0,0,0.2); margin-bottom: 2px;">
               <div class="layer-thumb-box">
                 <img v-if="card.logo.thumbUrl" :src="card.logo.thumbUrl" alt="logo-thumb">
                 <span v-else style="font-size: 16px;">🏷️</span>
@@ -649,17 +790,19 @@
               <span class="layer-title-text">{{ card.logo.name || 'কোনো লোগো নেই' }}</span>
             </div>
             <div class="upload-btn-card">
-              📁 লোগো সিলেক্ট করুন
+              📁 লোগো পরিবর্তন করুন
               <input type="file" accept="image/*" @change="e => handleFileUpload(e, 'logo')">
             </div>
           </div>
-
         </div>
       </div>
 
-      <!-- ৩. উপাদান -->
+      <!-- ৩. উপাদান ড্রয়ার -->
       <div v-if="activeTab === 'elements'" style="display: flex; flex-direction: column; height: 100%;">
-        <div class="drawer-top-bar"><h3>⭐ স্টিকার ও উপাদান</h3><button class="drawer-close-btn" @click="activeTab = null">✕</button></div>
+        <div class="drawer-top-bar">
+          <h3>⭐ স্টিকার ও উপাদান</h3>
+          <button class="drawer-close-btn" @click="activeTab = null">✕</button>
+        </div>
         <div class="drawer-content">
           <div class="control-box">
             <div class="box-header"><span>নিউজ স্টিকার</span><input type="checkbox" v-model="card.sticker.show"></div>
@@ -667,7 +810,7 @@
               <select v-model="card.sticker.type">
                 <option value="🔴 ব্রেকিং নিউজ">🔴 ব্রেকিং নিউজ</option>
                 <option value="⚡ বিশেষ সংবাদ">⚡ বিশেষ সংবাদ</option>
-                <option value="custom">কাস্টম স্টিকার...</option>
+                <option value="custom">কাস্টম স্টিকার</option>
               </select>
               <input v-if="card.sticker.type === 'custom'" type="text" v-model="card.sticker.customText" placeholder="স্টিকার টেক্সট">
             </div>
@@ -679,47 +822,90 @@
         </div>
       </div>
 
-      <!-- ৪. লেআউট -->
+      <!-- ৪. লেআউট ও ওভারলে ড্রয়ার -->
       <div v-if="activeTab === 'layout'" style="display: flex; flex-direction: column; height: 100%;">
-        <div class="drawer-top-bar"><h3>📐 লেআউট ও ওভারলে</h3><button class="drawer-close-btn" @click="activeTab = null">✕</button></div>
+        <div class="drawer-top-bar">
+          <h3>📐 লেআউট ও ওভারলে</h3>
+          <button class="drawer-close-btn" @click="activeTab = null">✕</button>
+        </div>
         <div class="drawer-content">
           <div class="control-box">
             <span class="box-header">কার্ড রেশিও (সাইজ)</span>
             <select v-model="card.ratio" @change="setCanvasResolution">
-              <option value="1:1">১:১ (Facebook / Instagram Post - 1080x1080)</option>
+              <option value="1:1">১:১ (Facebook / Instagram - 1080x1080)</option>
               <option value="16:9">১৬:৯ (YouTube HD - 1280x720)</option>
               <option value="9:16">৯:১৬ (Story / Reels - 1080x1920)</option>
               <option value="custom">📐 কাস্টম রেশিও (Custom Size)</option>
             </select>
 
             <div v-if="card.ratio === 'custom'" style="display: flex; gap: 8px; margin-top: 6px;">
-              <input type="number" v-model.number="card.customWidth" @change="setCanvasResolution" placeholder="প্রস্থ (W)" style="flex: 1; padding: 6px 10px; background: #090d16; border: 1px solid var(--border); color: #fff; border-radius: 6px;">
-              <input type="number" v-model.number="card.customHeight" @change="setCanvasResolution" placeholder="উচ্চতা (H)" style="flex: 1; padding: 6px 10px; background: #090d16; border: 1px solid var(--border); color: #fff; border-radius: 6px;">
+              <input type="number" v-model.number="card.customWidth" @change="setCanvasResolution" placeholder="প্রস্থ (W)">
+              <input type="number" v-model.number="card.customHeight" @change="setCanvasResolution" placeholder="উচ্চতা (H)">
             </div>
           </div>
-
+              
+          <!-- ওভারলে সম্পূর্ণ কন্ট্রোল -->
           <div class="control-box">
-            <span class="box-header">ওভারলে মোড ও কালার</span>
-            <select v-model="card.overlay.type" @change="renderCanvas">
-              <option value="gradient">🌈 গ্রেডিয়েন্ট ফেড (Gradient)</option>
-              <option value="solid">⬛ সলিড কালার (Solid Color)</option>
-            </select>
-            <div class="slider-row">
-              <span>রং:</span>
-              <input type="color" v-model="card.overlay.color">
+            <div style="display: flex; justify-content: space-between; align-items: center;">
+              <span class="box-header" style="margin-bottom: 0;">🎨 ওভারলে সেটিংস</span>
+              <label style="font-size: 12px; display: flex; align-items: center; gap: 5px; cursor: pointer;">
+                <input 
+                  type="checkbox" 
+                  v-model="card.overlay.enabled" 
+                  @change="renderCanvas"
+                />
+                চালু
+              </label>
             </div>
-            <div class="slider-row">
-              <span>উচ্চতা:</span>
-              <input type="range" v-model.number="card.overlay.height" min="0.2" max="0.85" step="0.05">
-              <span>{{ Math.round(card.overlay.height * 100) }}%</span>
+
+            <div v-if="card.overlay && card.overlay.enabled" style="display: flex; flex-direction: column; gap: 10px; margin-top: 6px;">
+              <div class="slider-row">
+                <span>মোড:</span>
+                <select v-model="card.overlay.type" @change="renderCanvas">
+                  <option value="gradient">🌈 গ্রেডিয়েন্ট ফেড (Gradient)</option>
+                  <option value="solid">⬛ সলিড কালার (Solid Color)</option>
+                </select>
+              </div>
+
+              <div class="slider-row">
+                <span>রং:</span>
+                <input type="color" v-model="card.overlay.color" @input="renderCanvas">
+              </div>
+
+              <div class="slider-row">
+                <span>ওপাসিটি:</span>
+                <input type="range" v-model.number="card.overlay.opacity" min="0" max="100" @input="renderCanvas">
+                <span>{{ card.overlay.opacity }}%</span>
+              </div>
+
+              <div class="slider-row">
+                <span>উচ্চতা:</span>
+                <input type="range" v-model.number="card.overlay.height" min="0.2" max="0.85" step="0.05" @input="renderCanvas">
+                <span>{{ Math.round(card.overlay.height * 100) }}%</span>
+              </div>
+
+              <div class="slider-row">
+                <span>ডানে/বামে (X):</span>
+                <input type="range" v-model.number="card.overlay.x" min="-300" max="300" @input="renderCanvas">
+                <span>{{ card.overlay.x }}px</span>
+              </div>
+
+              <div class="slider-row">
+                <span>উপরে/নিচে (Y):</span>
+                <input type="range" v-model.number="card.overlay.y" min="-300" max="300" @input="renderCanvas">
+                <span>{{ card.overlay.y }}px</span>
+              </div>
             </div>
           </div>
         </div>
       </div>
 
-      <!-- ৫. বিজ্ঞাপন ব্যানার -->
+      <!-- ৫. বিজ্ঞাপন ড্রয়ার -->
       <div v-if="activeTab === 'ad'" style="display: flex; flex-direction: column; height: 100%;">
-        <div class="drawer-top-bar"><h3>📢 বিজ্ঞাপন ব্যানার</h3><button class="drawer-close-btn" @click="activeTab = null">✕</button></div>
+        <div class="drawer-top-bar">
+          <h3>📢 বিজ্ঞাপন ব্যানার</h3>
+          <button class="drawer-close-btn" @click="activeTab = null">✕</button>
+        </div>
         <div class="drawer-content">
           <div class="control-box">
             <div class="box-header"><span>বিজ্ঞাপন সক্রিয়</span><input type="checkbox" v-model="card.ad.show"></div>
@@ -741,32 +927,81 @@
         </div>
       </div>
 
-      <!-- ৬. সেটিংস -->
+      <!-- ৬. সেটিংস ড্রয়ার -->
       <div v-if="activeTab === 'settings'" style="display: flex; flex-direction: column; height: 100%;">
-        <div class="drawer-top-bar"><h3>⚙️ সেটিংস</h3><button class="drawer-close-btn" @click="activeTab = null">✕</button></div>
-        <div class="drawer-content"><button class="danger-btn" @click="logoutLicense">🚪 লাইসেন্স লগআউট</button></div>
+        <div class="drawer-top-bar">
+          <h3>⚙️ সেটিংস</h3>
+          <button class="drawer-close-btn" @click="activeTab = null">✕</button>
+        </div>
+        <div class="drawer-content">
+          <div class="control-box">
+            <div class="box-header">
+              <span>🎨 অ্যাপ থিম</span>
+              <span style="font-size: 11px; color: var(--accent); font-weight: 600;">
+                {{ currentTheme === 'light' ? '☀️ লাইট মোড' : '🌙 ডার্ক মোড' }}
+              </span>
+            </div>
+            
+            <div style="display: flex; gap: 8px; margin-top: 4px;">
+              <button 
+                type="button"
+                @click="setAppTheme('dark')"
+                :style="{
+                  flex: 1,
+                  padding: '10px',
+                  borderRadius: '8px',
+                  border: currentTheme === 'dark' ? '2px solid var(--accent)' : '1px solid var(--border)',
+                  background: currentTheme === 'dark' ? 'rgba(56, 189, 248, 0.15)' : 'var(--card-inner)',
+                  color: 'var(--text-main)',
+                  cursor: 'pointer',
+                  fontWeight: currentTheme === 'dark' ? '700' : '500',
+                  fontSize: '12px'
+                }"
+              >
+                🌙 ডার্ক
+              </button>
+
+              <button 
+                type="button"
+                @click="setAppTheme('light')"
+                :style="{
+                  flex: 1,
+                  padding: '10px',
+                  borderRadius: '8px',
+                  border: currentTheme === 'light' ? '2px solid var(--accent)' : '1px solid var(--border)',
+                  background: currentTheme === 'light' ? 'rgba(56, 189, 248, 0.15)' : 'var(--card-inner)',
+                  color: 'var(--text-main)',
+                  cursor: 'pointer',
+                  fontWeight: currentTheme === 'light' ? '700' : '500',
+                  fontSize: '12px'
+                }"
+              >
+                ☀️ লাইট
+              </button>
+            </div>
+          </div>
+        </div>
       </div>
     </div>
 
     <!-- ক্যানভাস ভিউপোর্ট -->
     <main class="canvas-viewport" @click="onCanvasViewportClick">
       
-      <!-- ================== ফ্লোটিং টুলবার ফ্রেমওয়ার্ক ================== -->
       <div class="floating-toolbar-wrapper" @click.stop>
 
-        <!-- ১. অতিরিক্ত ইমেজ লেয়ারের ফ্লোটিং বার -->
-        <div class="canva-floating-toolbar" v-if="selectedCustomLayer !== null">
+        <!-- কাস্টম ইমেজ ফ্লোটিং বার -->
+        <div class="canva-floating-toolbar" v-if="selectedCustomLayer">
           <label class="toolbar-upload-pill">
-            <span>📷 ছবি আপলোড</span>
+            <span>📷 ছবি পরিবর্তন</span>
             <input type="file" accept="image/*" @change="e => handleLayerFileUpload(e, selectedImageIndex)">
           </label>
           
           <div class="toolbar-divider"></div>
 
-          <div class="toolbar-control-unit">
+          <div class="toolbar-control-unit" v-if="selectedCustomLayer">
             <span>অপাসিটি:</span>
             <input type="range" v-model.number="selectedCustomLayer.opacity" min="0" max="1" step="0.01">
-            <span>{{ Math.round(selectedCustomLayer.opacity * 100) }}%</span>
+            <span>{{ Math.round((selectedCustomLayer.opacity || 1) * 100) }}%</span>
           </div>
 
           <div class="toolbar-divider"></div>
@@ -781,10 +1016,10 @@
           <div class="toolbar-divider"></div>
 
           <button class="toolbar-btn-pill" :class="{ 'active': showShadowPanel === 1 }" @click="toggleShadowPanel(1)">
-            👥 শ্যাডো ১ ({{ selectedCustomLayer.shadow1.enable ? 'অন' : 'অফ' }})
+            👥 শ্যাডো ১ ({{ selectedCustomLayer.shadow1 && selectedCustomLayer.shadow1.enable ? 'অন' : 'অফ' }})
           </button>
           <button class="toolbar-btn-pill" :class="{ 'active': showShadowPanel === 2 }" @click="toggleShadowPanel(2)">
-            ✨ শ্যাডো ২ ({{ selectedCustomLayer.shadow2.enable ? 'অন' : 'অফ' }})
+            ✨ শ্যাডো ২ ({{ selectedCustomLayer.shadow2 && selectedCustomLayer.shadow2.enable ? 'অন' : 'অফ' }})
           </button>
 
           <div class="toolbar-divider"></div>
@@ -792,26 +1027,25 @@
           <button class="toolbar-btn-icon" @click="duplicateImageLayer(selectedImageIndex)" title="ডুপ্লিকেট">📑</button>
         </div>
 
-        <!-- ড্রপ শ্যাডো ১-এর সাব-টুলবার (শ্যাডো স্ট্রেচ/স্প্রেড সহ) -->
-        <div class="shadow-sub-toolbar" v-if="selectedCustomLayer !== null && showShadowPanel === 1">
+        <!-- ড্রপ শ্যাডো ১ সাব-বার -->
+        <div class="shadow-sub-toolbar" v-if="selectedCustomLayer && showShadowPanel === 1 && selectedCustomLayer.shadow1">
           <label style="font-size: 12px; font-weight: 700; color: #38bdf8; display: flex; align-items: center; gap: 6px; cursor: pointer;">
             <input type="checkbox" v-model="selectedCustomLayer.shadow1.enable"> সক্রিয়
           </label>
           
-          <div class="color-picker-wrap" title="শ্যাডো কালার">
+          <div class="color-picker-wrap">
             <input type="color" v-model="selectedCustomLayer.shadow1.color">
           </div>
 
           <div class="toolbar-divider"></div>
 
           <div class="toolbar-control-unit">
-            <span>ছড়ানো (Blur):</span>
+            <span>ছড়ানো:</span>
             <input type="range" v-model.number="selectedCustomLayer.shadow1.blur" min="0" max="60" step="1">
             <span>{{ selectedCustomLayer.shadow1.blur }}px</span>
           </div>
 
-          <!-- শ্যাডো স্ট্রেচ কন্ট্রোল (ছবির ওপর কোনো প্রভাব ফেলবে না) -->
-          <div class="toolbar-control-unit" title="শ্যাডো ছড়িয়ে দেওয়ার পরিধি">
+          <div class="toolbar-control-unit">
             <span>শ্যাডো স্ট্রেচ:</span>
             <input type="range" v-model.number="selectedCustomLayer.shadow1.spread" min="0" max="30" step="1">
             <span>{{ selectedCustomLayer.shadow1.spread }}px</span>
@@ -838,20 +1072,20 @@
           <button class="drawer-close-btn" @click="showShadowPanel = 0">✕</button>
         </div>
 
-        <!-- ড্রপ শ্যাডো ২-এর সাব-টুলবার -->
-        <div class="shadow-sub-toolbar" v-if="selectedCustomLayer !== null && showShadowPanel === 2">
+        <!-- ড্রপ শ্যাডো ২ সাব-বার -->
+        <div class="shadow-sub-toolbar" v-if="selectedCustomLayer && showShadowPanel === 2 && selectedCustomLayer.shadow2">
           <label style="font-size: 12px; font-weight: 700; color: #f472b6; display: flex; align-items: center; gap: 6px; cursor: pointer;">
             <input type="checkbox" v-model="selectedCustomLayer.shadow2.enable"> সক্রিয়
           </label>
           
-          <div class="color-picker-wrap" title="শ্যাডো ২ কালার">
+          <div class="color-picker-wrap">
             <input type="color" v-model="selectedCustomLayer.shadow2.color">
           </div>
 
           <div class="toolbar-divider"></div>
 
           <div class="toolbar-control-unit">
-            <span>ছড়ানো (Blur):</span>
+            <span>ছড়ানো:</span>
             <input type="range" v-model.number="selectedCustomLayer.shadow2.blur" min="0" max="60" step="1">
             <span>{{ selectedCustomLayer.shadow2.blur }}px</span>
           </div>
@@ -871,7 +1105,7 @@
           <button class="drawer-close-btn" @click="showShadowPanel = 0">✕</button>
         </div>
 
-        <!-- ২. খবরের মূল ছবির ফ্লোটিং বার -->
+        <!-- মূল ছবির ফ্লোটিং বার (স্কেলিং সহ) -->
         <div class="canva-floating-toolbar" v-if="selectedSpecialItem === 'main'">
           <span class="toolbar-tag">🔔 খবরের মূল ছবি</span>
           <label class="toolbar-upload-pill">
@@ -880,15 +1114,21 @@
           </label>
           <div class="toolbar-divider"></div>
           <div class="toolbar-control-unit">
+            <span>জুম:</span>
+            <input type="range" v-model.number="card.mainImage.zoom" min="0.5" max="3" step="0.05" @input="renderCanvas">
+            <span>{{ Math.round(card.mainImage.zoom * 100) }}%</span>
+          </div>
+          <div class="toolbar-divider"></div>
+          <div class="toolbar-control-unit">
             <span>অপাসিটি:</span>
-            <input type="range" v-model.number="card.mainImage.opacity" min="0.1" max="1" step="0.05">
+            <input type="range" v-model.number="card.mainImage.opacity" min="0.1" max="1" step="0.05" @input="renderCanvas">
             <span>{{ Math.round(card.mainImage.opacity * 100) }}%</span>
           </div>
           <div class="toolbar-divider"></div>
-          <button class="toolbar-btn-pill" @click="resetMainImageTransform">🔄 সেন্টারে রিসেট</button>
+          <button class="toolbar-btn-pill" @click="resetMainImageTransform">🔄 রিসেট</button>
         </div>
 
-        <!-- ৩. ওয়াটারমার্ক লোগোর ফ্লোটিং বার -->
+        <!-- ওয়াটারমার্ক ফ্লোটিং বার -->
         <div class="canva-floating-toolbar" v-if="selectedSpecialItem === 'watermark'">
           <span class="toolbar-tag">🛡️ ওয়াটারমার্ক</span>
           <label class="toolbar-upload-pill">
@@ -898,12 +1138,12 @@
           <div class="toolbar-divider"></div>
           <div class="toolbar-control-unit">
             <span>স্বচ্ছতা:</span>
-            <input type="range" v-model.number="card.watermark.opacity" min="0.05" max="1" step="0.05">
+            <input type="range" v-model.number="card.watermark.opacity" min="0.05" max="1" step="0.05" @input="renderCanvas">
             <span>{{ Math.round(card.watermark.opacity * 100) }}%</span>
           </div>
         </div>
 
-        <!-- ৪. চ্যানেল লোগোর ফ্লোটিং বার -->
+        <!-- চ্যানেল লোগো ফ্লোটিং বার -->
         <div class="canva-floating-toolbar" v-if="selectedSpecialItem === 'logo'">
           <span class="toolbar-tag">🏷️ চ্যানেল লোগো</span>
           <label class="toolbar-upload-pill">
@@ -912,23 +1152,23 @@
           </label>
         </div>
 
-        <!-- ৫. টেক্সট ফরম্যাটিং ফ্লোটিং বার -->
-        <div class="canva-floating-toolbar" v-if="selectedText !== null">
-          <select class="toolbar-select" v-model="selectedText.font" style="background: #0f172a; color: #fff; border: 1px solid var(--border); border-radius: 14px; padding: 4px 8px; font-size: 12px;">
+        <!-- টেক্সট ফ্লোটিং বার -->
+        <div class="canva-floating-toolbar" v-if="selectedText">
+          <select v-model="selectedText.font" style="background: #0f172a; color: #fff; border: 1px solid var(--border); border-radius: 14px; padding: 4px 8px; font-size: 12px;">
             <option value="'Kalpurush', sans-serif">Kalpurush</option>
             <option value="'Hind Siliguri', sans-serif">Hind Siliguri</option>
             <option value="'Anek Bangla', sans-serif">Anek Bangla</option>
             <option value="Arial, sans-serif">Arial</option>
           </select>
           <div class="toolbar-divider"></div>
-          <div class="font-size-stepper" style="display: flex; align-items: center; background: #0f172a; border-radius: 14px; padding: 2px 4px;">
+          <div style="display: flex; align-items: center; background: #0f172a; border-radius: 14px; padding: 2px 4px;">
             <button class="toolbar-btn-icon" @click="stepFontSize(-2)">−</button>
             <span style="font-size: 12px; font-weight: 700; padding: 0 6px;">{{ selectedText.fontSize }}</span>
             <button class="toolbar-btn-icon" @click="stepFontSize(2)">+</button>
           </div>
           <div class="toolbar-divider"></div>
           <div class="color-picker-wrap">
-            <input type="color" v-model="selectedText.color">
+            <input type="color" v-model="selectedText.color" @input="renderCanvas">
           </div>
           <div class="toolbar-divider"></div>
           <button class="toolbar-btn-icon" :class="{ 'active': selectedText.isBold }" @click="selectedText.isBold = !selectedText.isBold">B</button>
@@ -937,16 +1177,16 @@
           <div class="toolbar-divider"></div>
 
           <!-- প্যারাগ্রাফ টেক্সট অ্যালাইনমেন্ট -->
-          <button class="toolbar-btn-icon" :class="{ 'active': selectedText.align === 'left' }" @click="selectedText.align = 'left'" title="প্যারাগ্রাফ বামে">⫷</button>
-          <button class="toolbar-btn-icon" :class="{ 'active': selectedText.align === 'center' || !selectedText.align }" @click="selectedText.align = 'center'" title="প্যারাগ্রাফ মাঝে">☰</button>
-          <button class="toolbar-btn-icon" :class="{ 'active': selectedText.align === 'right' }" @click="selectedText.align = 'right'" title="প্যারাগ্রাফ ডানে">⫸</button>
+          <button class="toolbar-btn-icon" :class="{ 'active': selectedText && selectedText.align === 'left' }" @click="selectedText.align = 'left'" title="প্যারাগ্রাফ বামে">⫷</button>
+          <button class="toolbar-btn-icon" :class="{ 'active': selectedText && (selectedText.align === 'center' || !selectedText.align) }" @click="selectedText.align = 'center'" title="প্যারাগ্রাফ মাঝে">☰</button>
+          <button class="toolbar-btn-icon" :class="{ 'active': selectedText && selectedText.align === 'right' }" @click="selectedText.align = 'right'" title="প্যারাগ্রাফ ডানে">⫸</button>
 
           <div class="toolbar-divider"></div>
 
           <!-- ক্যানভাস পজিশন স্ন্যাপ -->
-          <button class="toolbar-btn-icon" @click="snapTextPosition('left')" title="ক্যানভাস আর্টবোর্ডের বাঁয়ে স্ন্যাপ">⇠</button>
-          <button class="toolbar-btn-icon" @click="snapTextPosition('center')" title="ক্যানভাস আর্টবোর্ডের সেন্টারে স্ন্যাপ">⇹</button>
-          <button class="toolbar-btn-icon" @click="snapTextPosition('right')" title="ক্যানভাস আর্টবোর্ডের ডানে স্ন্যাপ">⇢</button>
+          <button class="toolbar-btn-icon" @click="snapTextPosition('left')" title="ক্যানভাস বাঁয়ে স্ন্যাপ">⇠</button>
+          <button class="toolbar-btn-icon" @click="snapTextPosition('center')" title="ক্যানভাস সেন্টারে স্ন্যাপ">⇹</button>
+          <button class="toolbar-btn-icon" @click="snapTextPosition('right')" title="ক্যানভাস ডানে স্ন্যাপ">⇢</button>
         </div>
 
       </div>
@@ -958,7 +1198,7 @@
           ref="canvasRef"
           @mousedown="startDrag"
           @touchstart="handleTouchStart"
-          @touchmove="handleTouchMove"
+          @touchmove.prevent="handleTouchMove"
           @touchend="stopDrag"
           @wheel="handleWheelZoom"
         ></canvas>
@@ -970,6 +1210,7 @@
 
 </div>
 
-<script src="/js/news-card-script.js"></script>
+<!-- স্ক্রিপ্ট লিঙ্ক (ফোল্ডারের ধরন অনুযায়ী রিলেটিভ লিংক) -->
+<script src="../js/news-card-script.js"></script>
 </body>
 </html>
