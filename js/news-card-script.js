@@ -199,9 +199,17 @@ createApp({
     const stepFontSize = (amount) => {
       if (selectedText.value) {
         selectedText.value.fontSize = Math.max(14, Math.min(140, selectedText.value.fontSize + amount));
+        
       }
     };
-
+    
+    const stepLetterSpacing = (amount) => {
+      if (selectedText.value) {
+        const current = selectedText.value.letterSpacing || 0;
+        selectedText.value.letterSpacing = Math.max(-4, Math.min(20, parseFloat((current + amount).toFixed(1))));
+        renderCanvas();
+      }
+    };
     const snapTextPosition = (pos) => {
       if (!selectedText.value || !canvasRef.value) return;
       const cw = canvasRef.value.width;
@@ -260,7 +268,16 @@ createApp({
         renderCanvas();
       }
     };
-
+    // ক্যানভা স্টাইলে একটি বাটনেই ৪টি অ্যালাইনমেন্ট সাইকেল হওয়া
+    const cycleTextAlign = () => {
+      if (!selectedText.value) return;
+      const current = selectedText.value.align || 'center';
+      const order = ['left', 'center', 'right', 'justify'];
+      const nextIdx = (order.indexOf(current) + 1) % order.length;
+      
+      selectedText.value.align = order[nextIdx];
+      renderCanvas();
+    };
     const addNewImageLayer = () => {
       const cw = canvasRef.value ? canvasRef.value.width : 1080;
       const ch = canvasRef.value ? canvasRef.value.height : 1080;
@@ -279,7 +296,7 @@ createApp({
         rotation: 0,
         scale: 1.0,
         freeSize: false,
-        shadow1: { enable: true, color: '#000000', blur: 16, spread: 4, distance: 12, angle: 45, opacity: 75 },
+        shadow1: { enable: false, color: '#000000', blur: 16, spread: 4, distance: 12, angle: 45, opacity: 75 },
         shadow2: { enable: false, color: '#000000', blur: 24, distance: 18, opacity: 50 }
       });
       selectCustomImage(card.customLayers.length - 1);
@@ -445,37 +462,65 @@ createApp({
         ctx.fillRect(0, 0, cw, ch);
       }
 
-      // খ. ওভারলে রেন্ডার (চালু থাকলে)
+      // খ. ওভারলে রেন্ডার (টপ, বটম, লেফট ও রাইট ডিরেকশন সহ)
       if (card.overlay.enabled) {
         ctx.save();
-        const isTop = card.overlay.position === 'top';
-        const overlayH = ch * card.overlay.height;
+        const pos = card.overlay.position || 'bottom';
         const pickedHex = card.overlay.color || '#4a0000';
         const r = parseInt(pickedHex.slice(1, 3), 16) || 0;
         const g = parseInt(pickedHex.slice(3, 5), 16) || 0;
         const b = parseInt(pickedHex.slice(5, 7), 16) || 0;
-        
         const alpha = (card.overlay.opacity !== undefined ? card.overlay.opacity : 95) / 100;
+        
         const ox = card.overlay.x || 0;
-        const oy = (isTop ? 0 : ch - overlayH) + (card.overlay.y || 0);
+        const oy = card.overlay.y || 0;
 
+        let rectX = 0, rectY = 0, rectW = cw, rectH = ch;
+        let grad = null;
+
+        // পজিশন অনুযায়ী এরিয়া ও গ্র্যাডিয়েন্ট ক্যালকুলেশন
+        if (pos === 'top') {
+          rectH = ch * card.overlay.height;
+          rectX = ox;
+          rectY = oy;
+          grad = ctx.createLinearGradient(0, rectY, 0, rectY + rectH);
+          grad.addColorStop(0, `rgba(${r}, ${g}, ${b}, ${alpha})`);
+          grad.addColorStop(0.60, `rgba(${r}, ${g}, ${b}, ${0.85 * alpha})`);
+          grad.addColorStop(1, 'rgba(0, 0, 0, 0)');
+        } else if (pos === 'bottom') {
+          rectH = ch * card.overlay.height;
+          rectX = ox;
+          rectY = (ch - rectH) + oy;
+          grad = ctx.createLinearGradient(0, rectY, 0, rectY + rectH);
+          grad.addColorStop(0, 'rgba(0, 0, 0, 0)');
+          grad.addColorStop(0.40, `rgba(${r}, ${g}, ${b}, ${0.85 * alpha})`);
+          grad.addColorStop(1, `rgba(${r}, ${g}, ${b}, ${alpha})`);
+        } else if (pos === 'left') {
+          rectW = cw * card.overlay.height; // উচ্চতা স্লাইডারটি এখানে প্রস্থ হিসেবে কাজ করবে
+          rectX = ox;
+          rectY = oy;
+          grad = ctx.createLinearGradient(rectX, 0, rectX + rectW, 0);
+          grad.addColorStop(0, `rgba(${r}, ${g}, ${b}, ${alpha})`);
+          grad.addColorStop(0.60, `rgba(${r}, ${g}, ${b}, ${0.85 * alpha})`);
+          grad.addColorStop(1, 'rgba(0, 0, 0, 0)');
+        } else if (pos === 'right') {
+          rectW = cw * card.overlay.height;
+          rectX = (cw - rectW) + ox;
+          rectY = oy;
+          grad = ctx.createLinearGradient(rectX, 0, rectX + rectW, 0);
+          grad.addColorStop(0, 'rgba(0, 0, 0, 0)');
+          grad.addColorStop(0.40, `rgba(${r}, ${g}, ${b}, ${0.85 * alpha})`);
+          grad.addColorStop(1, `rgba(${r}, ${g}, ${b}, ${alpha})`);
+        }
+
+        // কালার অথবা গ্র্যাডিয়েন্ট ফিল
         if (card.overlay.type === 'solid') {
           ctx.fillStyle = `rgba(${r}, ${g}, ${b}, ${alpha})`;
-          ctx.fillRect(ox, oy, cw, overlayH);
         } else {
-          let grad = ctx.createLinearGradient(0, oy, 0, oy + overlayH);
-          if (isTop) {
-            grad.addColorStop(0, `rgba(0, 0, 0, ${alpha})`);
-            grad.addColorStop(0.60, `rgba(${r}, ${g}, ${b}, ${0.95 * alpha})`);
-            grad.addColorStop(1, 'rgba(0, 0, 0, 0)');
-          } else {
-            grad.addColorStop(0, 'rgba(0, 0, 0, 0)');
-            grad.addColorStop(0.40, `rgba(${r}, ${g}, ${b}, ${0.95 * alpha})`);
-            grad.addColorStop(1, `rgba(0, 0, 0, ${alpha})`);
-          }
           ctx.fillStyle = grad;
-          ctx.fillRect(ox, oy, cw, overlayH);
         }
+
+        ctx.fillRect(rectX, rectY, rectW, rectH);
         ctx.restore();
       }
 
@@ -559,7 +604,7 @@ createApp({
         ctx.restore();
       });
 
-      // চ. টেক্সট লেয়ার
+      // চ. টেক্সট লেয়ার (জাস্টিফাই এবং ক্যানভা অ্যালাইনমেন্ট সহ)
       card.lines.forEach((line, idx) => {
         if (!line.text) return;
         ctx.save();
@@ -569,7 +614,8 @@ createApp({
         const weight = line.isBold ? 'bold' : 'normal';
         const style = line.isItalic ? 'italic' : 'normal';
         ctx.font = `${style} ${weight} ${line.fontSize}px ${line.font}`;
-        
+        ctx.letterSpacing = `${line.letterSpacing || 0}px`;
+
         ctx.fillStyle = line.color;
         ctx.shadowColor = 'rgba(0, 0, 0, 0.9)';
         ctx.shadowBlur = 10;
@@ -577,27 +623,64 @@ createApp({
 
         const subLines = line.text.split('\n');
         const lineHeight = line.fontSize * 1.25;
-        let maxLineWidth = 0;
 
-        subLines.forEach(sub => {
-          const m = ctx.measureText(sub);
-          if (m.width > maxLineWidth) maxLineWidth = m.width;
+        // প্রতিটি লাইনের সঠিক প্রস্থ মেপে সর্বোচ্চ মাপ নির্ধারণ
+        let maxLineWidth = 0;
+        const lineMetrics = subLines.map(sub => {
+          const w = ctx.measureText(sub).width;
+          if (w > maxLineWidth) maxLineWidth = w;
+          return { text: sub, width: w };
         });
 
+        // সিলেকশন বক্সের মাপ
         const totalTextHeight = subLines.length * lineHeight;
         line.width = maxLineWidth;
         line.height = totalTextHeight;
 
-        const align = line.align || 'center';
-        ctx.textAlign = align;
         ctx.textBaseline = 'middle';
-
         let startY = -totalTextHeight / 2 + (lineHeight / 2);
-        subLines.forEach(sub => {
-          let lineX = 0;
-          if (align === 'left') lineX = -maxLineWidth / 2;
-          if (align === 'right') lineX = maxLineWidth / 2;
-          ctx.fillText(sub, lineX, startY);
+
+        const align = line.align || 'center';
+
+        subLines.forEach((sub, lineIdx) => {
+          const trimmed = sub.trim();
+          
+          // জাস্টিফাই মোড: একাধিক লাইন থাকলে এবং লাইনে একাধিক শব্দ থাকলে
+          if (align === 'justify' && subLines.length > 1 && lineIdx < subLines.length - 1) {
+            const words = trimmed.split(/\s+/);
+            if (words.length > 1) {
+              let wordsOnlyWidth = 0;
+              words.forEach(w => { wordsOnlyWidth += ctx.measureText(w).width; });
+              
+              const totalGap = maxLineWidth - wordsOnlyWidth;
+              const gapPerSpace = totalGap / (words.length - 1);
+              
+              let currentX = -maxLineWidth / 2;
+              ctx.textAlign = 'left';
+              words.forEach(w => {
+                ctx.fillText(w, currentX, startY);
+                currentX += ctx.measureText(w).width + gapPerSpace;
+              });
+            } else {
+              ctx.textAlign = 'center';
+              ctx.fillText(trimmed, 0, startY);
+            }
+          } else {
+            // সাধারণ Left, Center, Right অথবা জাস্টিফাই-এর শেষ লাইন
+            let drawX = 0;
+            if (align === 'left' || align === 'justify') {
+              ctx.textAlign = 'left';
+              drawX = -maxLineWidth / 2;
+            } else if (align === 'right') {
+              ctx.textAlign = 'right';
+              drawX = maxLineWidth / 2;
+            } else {
+              ctx.textAlign = 'center';
+              drawX = 0;
+            }
+            ctx.fillText(sub, drawX, startY);
+          }
+
           startY += lineHeight;
         });
 
@@ -1032,7 +1115,9 @@ createApp({
       canvasRef,
       card,
       selectedTextIndex,
+      cycleTextAlign,
       selectedText,
+      stepLetterSpacing,
       selectedImageIndex,
       selectedSpecialItem,
       selectedCustomLayer,
