@@ -368,6 +368,38 @@
       white-space: nowrap;
       transition: all 0.15s;
     }
+        /* ফন্ট সাইজ স্টেপার ও সিলেক্টর - ডার্ক ও লাইট থিম অ্যাডাপ্টেশন */
+    .font-size-stepper {
+      display: flex;
+      align-items: center;
+      background: #0f172a;
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 2px 4px;
+      transition: background 0.25s, border-color 0.25s;
+    }
+
+    body.theme-light .font-size-stepper {
+      background: #f1f5f9;
+      border-color: rgba(0, 0, 0, 0.12);
+    }
+
+    .toolbar-select {
+      background: #0f172a;
+      color: var(--text-main);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 4px 8px;
+      font-size: 12px;
+      outline: none;
+      transition: background 0.25s, color 0.25s, border-color 0.25s;
+    }
+
+    body.theme-light .toolbar-select {
+      background: #f1f5f9;
+      color: #0f172a;
+      border-color: rgba(0, 0, 0, 0.12);
+    }
     body.theme-light .toolbar-btn-pill {
       background: #f1f5f9;
       color: #0f172a;
@@ -600,18 +632,7 @@
   </style>
 </head>
 <body>
-  <!-- লাইসেন্স মোডাল 
-  <div v-if="!isLicensed" style="position: fixed; inset: 0; background: rgba(7, 10, 18, 0.98); backdrop-filter: blur(8px); z-index: 99999; display: flex; align-items: center; justify-content: center;">
-    <div style="background: #141b2d; border: 1px solid var(--border); padding: 30px; border-radius: 12px; max-width: 360px; width: 90%; text-align: center; color: #fff;">
-      <h3 style="color: var(--accent); margin-bottom: 8px;">🔒 লাইসেন্স সক্রিয়করণ</h3>
-      <p style="font-size: 12.5px; color: var(--text-muted); margin-bottom: 16px;">সফটওয়্যারটি ব্যবহারের জন্য লাইসেন্স কী দিন।</p>
-      <input type="text" v-model="licenseInputKey" @keyup.enter="validateLicense" placeholder="XXXX-XXXX-XXXX" style="width: 100%; padding: 10px; background: #090d16; border: 1px solid var(--border); border-radius: 6px; color: #fff; text-align: center; font-size: 14px; margin-bottom: 12px; outline: none;">
-      <button @click="validateLicense" :disabled="isVerifying" style="width: 100%; padding: 10px; background: var(--accent); color: #031e2d; border: none; border-radius: 6px; font-weight: 700; cursor: pointer;">
-        {{ isVerifying ? 'যাচাই করা হচ্ছে...' : 'সক্রিয় করুন' }}
-      </button>
-      <p :style="{ color: licenseMsgColor, fontSize: '12px', marginTop: '10px' }">{{ licenseMsg }}</p>
-    </div>
-  </div> -->
+
 <div id="app" v-cloak>
 
   <header class="app-header">
@@ -895,6 +916,16 @@
                 <input type="range" v-model.number="card.overlay.y" min="-300" max="300" @input="renderCanvas">
                 <span>{{ card.overlay.y }}px</span>
               </div>
+              <!-- ওভারলে পজিশন সুইচ -->
+              <div class="slider-row">
+                <span>পজিশন:</span>
+                <select v-model="card.overlay.position" @change="renderCanvas">
+                  <option value="bottom">⬇️ নিচে (Bottom)</option>
+                  <option value="top">⬆️ উপরে (Top)</option>
+                  <option value="left">⬅️ বামে (Left)</option>
+                  <option value="right">➡️ ডানে (Right)</option>
+                </select>
+              </div>
             </div>
           </div>
         </div>
@@ -1152,42 +1183,77 @@
           </label>
         </div>
 
-        <!-- টেক্সট ফ্লোটিং বার -->
-        <div class="canva-floating-toolbar" v-if="selectedText">
-          <select v-model="selectedText.font" style="background: #0f172a; color: #fff; border: 1px solid var(--border); border-radius: 14px; padding: 4px 8px; font-size: 12px;">
-            <option value="'Kalpurush', sans-serif">Kalpurush</option>
-            <option value="'Hind Siliguri', sans-serif">Hind Siliguri</option>
-            <option value="'Anek Bangla', sans-serif">Anek Bangla</option>
-            <option value="Arial, sans-serif">Arial</option>
-          </select>
-          <div class="toolbar-divider"></div>
-          <div style="display: flex; align-items: center; background: #0f172a; border-radius: 14px; padding: 2px 4px;">
-            <button class="toolbar-btn-icon" @click="stepFontSize(-2)">−</button>
-            <span style="font-size: 12px; font-weight: 700; padding: 0 6px;">{{ selectedText.fontSize }}</span>
-            <button class="toolbar-btn-icon" @click="stepFontSize(2)">+</button>
-          </div>
-          <div class="toolbar-divider"></div>
-          <div class="color-picker-wrap">
-            <input type="color" v-model="selectedText.color" @input="renderCanvas">
-          </div>
-          <div class="toolbar-divider"></div>
-          <button class="toolbar-btn-icon" :class="{ 'active': selectedText.isBold }" @click="selectedText.isBold = !selectedText.isBold">B</button>
-          <button class="toolbar-btn-icon" :class="{ 'active': selectedText.isItalic }" @click="selectedText.isItalic = !selectedText.isItalic">I</button>
-          
-          <div class="toolbar-divider"></div>
+       <!-- ৭.৭: টেক্সট ফরম্যাটিং ফ্লোটিং বার -->
+      <div class="canva-floating-toolbar" v-if="selectedText">
+        <!-- ফন্ট ড্রপডাউন (CSS ক্লাস সহ) -->
+        <select class="toolbar-select" v-model="selectedText.font" @change="renderCanvas">
+          <option value="'Kalpurush', sans-serif">Kalpurush</option>
+          <option value="'Hind Siliguri', sans-serif">Hind Siliguri</option>
+          <option value="'Anek Bangla', sans-serif">Anek Bangla</option>
+          <option value="Arial, sans-serif">Arial</option>
+        </select>
 
-          <!-- প্যারাগ্রাফ টেক্সট অ্যালাইনমেন্ট -->
-          <button class="toolbar-btn-icon" :class="{ 'active': selectedText && selectedText.align === 'left' }" @click="selectedText.align = 'left'" title="প্যারাগ্রাফ বামে">⫷</button>
-          <button class="toolbar-btn-icon" :class="{ 'active': selectedText && (selectedText.align === 'center' || !selectedText.align) }" @click="selectedText.align = 'center'" title="প্যারাগ্রাফ মাঝে">☰</button>
-          <button class="toolbar-btn-icon" :class="{ 'active': selectedText && selectedText.align === 'right' }" @click="selectedText.align = 'right'" title="প্যারাগ্রাফ ডানে">⫸</button>
+        <div class="toolbar-divider"></div>
 
-          <div class="toolbar-divider"></div>
-
-          <!-- ক্যানভাস পজিশন স্ন্যাপ -->
-          <button class="toolbar-btn-icon" @click="snapTextPosition('left')" title="ক্যানভাস বাঁয়ে স্ন্যাপ">⇠</button>
-          <button class="toolbar-btn-icon" @click="snapTextPosition('center')" title="ক্যানভাস সেন্টারে স্ন্যাপ">⇹</button>
-          <button class="toolbar-btn-icon" @click="snapTextPosition('right')" title="ক্যানভাস ডানে স্ন্যাপ">⇢</button>
+        <!-- ফন্ট সাইজ স্টেপার (লাইট ও ডার্ক উভয় থিমেই পরিষ্কার দেখাবে) -->
+        <div class="font-size-stepper">
+          <button class="toolbar-btn-icon" @click="stepFontSize(-2)">−</button>
+          <span style="font-size: 12px; font-weight: 700; padding: 0 6px; color: var(--text-main);">{{ selectedText.fontSize }}</span>
+          <button class="toolbar-btn-icon" @click="stepFontSize(2)">+</button>
         </div>
+
+        <div class="toolbar-divider"></div>
+
+        <!-- টেক্সট কালার পিকার -->
+        <div class="color-picker-wrap">
+          <input type="color" v-model="selectedText.color" @input="renderCanvas">
+        </div>
+
+        <div class="toolbar-divider"></div>
+
+        <!-- বোল্ড ও ইটালিক -->
+        <button class="toolbar-btn-icon" :class="{ 'active': selectedText.isBold }" @click="selectedText.isBold = !selectedText.isBold; renderCanvas();">B</button>
+        <button class="toolbar-btn-icon" :class="{ 'active': selectedText.isItalic }" @click="selectedText.isItalic = !selectedText.isItalic; renderCanvas();">I</button>
+        
+        <div class="toolbar-divider"></div>
+
+        <!-- সিঙ্গেল ক্যানভা-স্টাইল অ্যালাইনমেন্ট টগল বাটন (Left -> Center -> Right -> Justify) -->
+        <button 
+        class="toolbar-btn-icon" 
+        @click="cycleTextAlign" 
+        :title="'অ্যালাইনমেন্ট: ' + (selectedText.align || 'center')"
+      >
+        <span v-if="selectedText.align === 'left'">⫷</span>
+        <span v-else-if="selectedText.align === 'right'">⫸</span>
+        <span v-else-if="selectedText.align === 'justify'">⫶≡⫶</span>
+        <span v-else>☰</span>
+        </button>
+        <div class="toolbar-divider"></div>
+
+        <!-- লেটার স্পেসিং (কন্ডেন্স ও এক্সপান্ড) -->
+        <div class="toolbar-control-unit" title="অক্ষরের মাঝে স্পেস (কন্ডেন্স/এক্সপান্ড)">
+          <span>স্পেস:</span>
+          <button class="toolbar-btn-icon" @click="stepLetterSpacing(-0.5)" title="কন্ডেন্স (স্পেস কমান)">−</button>
+          <input 
+            type="range" 
+            v-model.number="selectedText.letterSpacing" 
+            min="-4" 
+            max="15" 
+            step="0.5" 
+            @input="renderCanvas"
+            style="width: 55px;"
+          >
+          <button class="toolbar-btn-icon" @click="stepLetterSpacing(0.5)" title="এক্সপান্ড (স্পেস বাড়ান)">+</button>
+          <span>{{ selectedText.letterSpacing || 0 }}px</span>
+        </div>
+
+        <div class="toolbar-divider"></div>
+
+        <!-- ক্যানভাস পজিশন স্ন্যাপ -->
+        <button class="toolbar-btn-icon" @click="snapTextPosition('left')" title="ক্যানভাস বাঁয়ে স্ন্যাপ">⇠</button>
+        <button class="toolbar-btn-icon" @click="snapTextPosition('center')" title="ক্যানভাস সেন্টারে স্ন্যাপ">⇹</button>
+        <button class="toolbar-btn-icon" @click="snapTextPosition('right')" title="ক্যানভাস ডানে স্ন্যাপ">⇢</button>
+      </div>
 
       </div>
 
